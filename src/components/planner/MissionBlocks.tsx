@@ -15,7 +15,7 @@ export const MODE_LABEL: Record<RouteMode, string> = { shortest: 'Shortest trave
 export function ResultOrigin({ source, className }: { source: ResultSource; className?: string }) {
   return (
     <p className={cn('text-xs text-fg-3', className)}>
-      <span className="text-fg-2">{source.kind === 'mock' ? 'Demonstration response' : 'Scientific engine result'}</span> · {source.note}
+      <span className="text-fg-2">{source.kind === 'mock' ? 'Demonstration response' : 'Scientific engine result'}</span>. {source.note}
     </p>
   )
 }
@@ -111,7 +111,7 @@ export function MarginBreakdown({ assessment }: { assessment: MissionAssessment 
             <tr key={label} className="border-b border-line">
               <th scope="row" className="py-1.5 text-left font-normal text-fg-2">
                 {label}
-                {note && <span className="text-fg-3"> · {note}</span>}
+                {note && <span className="text-fg-3">, {note}</span>}
               </th>
               <td className="num py-1.5 text-right">{value}</td>
             </tr>
@@ -184,7 +184,7 @@ export function RouteComparison() {
                     mode === m ? 'text-fg' : 'text-fg-2 hover:text-fg',
                   )}
                 >
-                  <input type="radio" name="compare-mode" className="accent-(--color-fg)" checked={mode === m} onChange={() => setMode(m)} />
+                  <input type="radio" name="compare-mode" className="accent-(--color-accent)" checked={mode === m} onChange={() => setMode(m)} />
                   {MODE_LABEL[m]}
                 </label>
               </th>

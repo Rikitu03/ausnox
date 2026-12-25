@@ -7,7 +7,7 @@ import { formatDistance } from '@/utils/format'
 const AXIS = { fontSize: 12, fill: PALETTE.ink3 }
 const GRID = PALETTE.line
 const tooltipStyle = {
-  contentStyle: { background: PALETTE.panel, border: `1px solid ${PALETTE.line}`, borderRadius: 10, fontSize: 12, padding: '6px 10px' },
+  contentStyle: { background: PALETTE.panel, border: 0, borderRadius: 10, boxShadow: 'var(--shadow-float)', fontSize: 12, padding: '6px 10px' },
   labelStyle: { color: PALETTE.ink2, marginBottom: 2 },
   itemStyle: { color: PALETTE.ink, padding: 0 },
   cursor: { stroke: PALETTE.edge },
@@ -53,7 +53,7 @@ export function ElevationProfile({ route, maxSlopeDeg, height = 260 }: { route: 
               tickFormatter={(v: number) => (v / 1000).toFixed(1)}
               tickCount={7}
             />
-            <YAxis yAxisId="z" domain={[lo, hi]} tick={AXIS} tickLine={false} axisLine={false} width={44} unit=" m" tickCount={5} />
+            <YAxis yAxisId="z" domain={[lo, hi]} tick={AXIS} tickLine={false} axisLine={false} width={62} tickFormatter={(v: number) => `${v.toString().replace('-', '−')}\u00a0m`} tickCount={5} />
             <YAxis yAxisId="s" orientation="right" domain={[0, Math.max(20, Math.ceil(maxSlopeDeg / 5) * 5 + 5)]} tick={AXIS} tickLine={false} axisLine={false} width={36} unit="°" tickCount={5} />
             <Tooltip
               {...tooltipStyle}

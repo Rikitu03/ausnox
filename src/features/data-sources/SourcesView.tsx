@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   ChevronDown,
   CircleCheck,
   CircleX,
@@ -12,7 +11,7 @@ import {
 } from 'lucide-react'
 import { Collapsible as RadixCollapsible } from 'radix-ui'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { StatusAlert } from '@/components/layout/primitives'
+import { PageSection, StatusAlert } from '@/components/layout/primitives'
 import { KIND_META, KindBadge, STATUS_META, StatusPill, type BadgeKind } from '@/components/provenance/Provenance'
 import { Button } from '@/components/ui/button'
 import { dataMode, services, type ProvenanceRecord } from '@/services'
@@ -28,44 +27,22 @@ const CLASS_ORDER: BadgeKind[] = ['observed', 'derived', 'simulated', 'historica
 
 /* ------------------------------------------------------------------ building blocks */
 
-function SectionHeading({ id, title, intro, aside }: { id: string; title: string; intro: ReactNode; aside?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
-        <h2 id={`${id}-title`} tabIndex={-1} className="text-xl leading-7 font-medium tracking-[-0.01em] outline-none">
-          {title}
-        </h2>
-        <p className="mt-1.5 max-w-[64ch] text-[14px] leading-[22px] text-fg-2">{intro}</p>
-      </div>
-      {aside}
-    </div>
-  )
-}
-
-function Section({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-16 space-y-6">
-      {children}
-    </section>
-  )
-}
-
 /** Disclosure with a visible "Show / Hide" affordance, for technical detail that most readers can skip. */
-function Disclosure({ summary, hint, children, className }: { summary: string; hint?: string; children: ReactNode; className?: string }) {
+function Disclosure({ summary, hint, children }: { summary: string; hint?: string; children: ReactNode }) {
   return (
-    <RadixCollapsible.Root className={cn('rounded-card border border-line bg-surface', className)}>
-      <RadixCollapsible.Trigger className="tap group flex w-full items-center justify-between gap-4 rounded-card px-4 py-3.5 text-left transition-colors duration-150 hover:bg-raised">
+    <RadixCollapsible.Root className="border-b border-line">
+      <RadixCollapsible.Trigger className="tap group flex w-full items-center justify-between gap-4 rounded-ctl py-3.5 text-left">
         <span className="min-w-0">
-          <span className="block text-[14px] font-medium">{summary}</span>
-          {hint && <span className="mt-0.5 block text-xs text-fg-3">{hint}</span>}
+          <span className="block text-sm font-semibold">{summary}</span>
+          {hint && <span className="mt-0.5 block text-[13px] leading-5 text-fg-2">{hint}</span>}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-3">
+        <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-fg-2 group-hover:text-fg">
           <span className="group-data-[state=open]:hidden">Show</span>
           <span className="hidden group-data-[state=open]:inline">Hide</span>
-          <ChevronDown className="size-4 transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden />
+          <ChevronDown className="size-4 transition-transform duration-200 ease-out group-data-[state=open]:rotate-180" aria-hidden />
         </span>
       </RadixCollapsible.Trigger>
-      <RadixCollapsible.Content className="border-t border-line px-4 py-4">{children}</RadixCollapsible.Content>
+      <RadixCollapsible.Content className="pt-1 pb-6">{children}</RadixCollapsible.Content>
     </RadixCollapsible.Root>
   )
 }
@@ -83,8 +60,8 @@ function ChipFilter<T extends string>({
   options: { value: T; label: string; count: number; icon?: ReactNode }[]
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-xs text-fg-3" aria-hidden>
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-1">
+      <span className="mr-1.5 text-[13px] text-fg-2" aria-hidden>
         {label}
       </span>
       {options.map((o) => {
@@ -93,15 +70,15 @@ function ChipFilter<T extends string>({
           <label
             key={o.value}
             className={cn(
-              'tap inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent',
+              'tap inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-ctl px-2.5 text-[13px] transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent',
               o.count === 0 && !checked && 'opacity-50',
-              checked ? 'border-fg-2 bg-hover text-fg' : 'border-line-strong text-fg-2 hover:text-fg',
+              checked ? 'bg-fg text-surface' : 'text-fg-2 hover:bg-hover hover:text-fg',
             )}
           >
             <input type="radio" name={label} className="sr-only" checked={checked} onChange={() => onChange(o.value)} />
             {o.icon}
             {o.label}
-            <span className="num text-fg-3">{o.count}</span>
+            <span className={cn('num text-xs', !checked && 'text-fg-3')}>{o.count}</span>
           </label>
         )
       })}
@@ -125,21 +102,17 @@ function OverviewColumn({
   const open = useUiStore((s) => s.openProvenance)
   const { icon: Icon } = KIND_META[kind]
   return (
-    <div className="flex flex-col rounded-panel border border-line bg-surface p-5">
-      <div className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-raised text-fg" aria-hidden>
-          <Icon className="size-[18px]" />
-        </span>
-        <div className="min-w-0">
-          <h3 className="text-[15px] leading-5 font-medium">{title}</h3>
-          <p className="text-xs text-fg-3">
-            {KIND_META[kind].label} · <span className="num">{records.length}</span> in use
-          </p>
-        </div>
-      </div>
-      <p className="mt-4 text-[13px] leading-5 text-fg-2">{lead}</p>
+    <div>
+      <h2 className="flex items-center gap-2 text-[17px] leading-6 font-semibold">
+        <Icon className="size-[18px] shrink-0 text-fg-2" aria-hidden />
+        {title}
+      </h2>
+      <p className="mt-1 text-[13px] text-fg-2">
+        {KIND_META[kind].label}, <span className="num">{records.length}</span> in use
+      </p>
+      <p className="mt-3 text-sm leading-[21px] text-fg-2">{lead}</p>
       {records.length > 0 && (
-        <ul className="mt-4 space-y-1 border-t border-line pt-3">
+        <ul className="mt-3 space-y-0.5">
           {records.map((r) => (
             <li key={r.id}>
               <button
@@ -164,49 +137,43 @@ const shortTitle = (t: string) => t.replace(/\s*\([^)]*\)\s*$/, '')
 
 /* ------------------------------------------------------------------ datasets */
 
-function DatasetCard({ r }: { r: ProvenanceRecord }) {
+function DatasetRow({ r }: { r: ProvenanceRecord }) {
   const open = useUiStore((s) => s.openProvenance)
-  // Register entries write "What it measures. Method: how it was made". The card leads with the first part only.
+  // Register entries write "What it measures. Method: how it was made". The row leads with the first part only.
   const contributes = r.measures.split(/\s*Method:\s*/)[0]
   const dim = r.integration === 'planned'
   return (
-    <li className={cn('flex flex-col rounded-panel border bg-surface p-5', dim ? 'border-dashed border-line-strong' : 'border-line')}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+    <li className="grid gap-x-8 gap-y-3 border-t border-line py-5 md:grid-cols-[minmax(0,1fr)_148px]">
+      <div className="min-w-0">
+        <h3 className={cn('text-[15px] leading-[22px] font-semibold', dim && 'text-fg-2')}>{r.title}</h3>
+        {(r.mission || r.instrument) && <p className="text-[13px] leading-5 text-fg-2">{[r.mission, r.instrument].filter(Boolean).join(', ')}</p>}
+        <p className="mt-2 max-w-[68ch] text-sm leading-[21px] text-fg-2">{contributes}</p>
+        {r.resolution && (
+          <p className="mt-1.5 text-[13px] text-fg-3">
+            Resolution <span className="num ml-1 text-fg-2">{r.resolution.split(/[;(]/)[0]!.trim()}</span>
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:flex-col md:items-start">
+        <StatusPill status={r.integration} className="text-[13px]" />
+        <span className="flex flex-wrap gap-1.5">
           <KindBadge kind={r.kind} />
           {r.integration === 'demo-stand-in' && <KindBadge kind="illustrative" />}
-        </div>
-        <StatusPill status={r.integration} />
-      </div>
-      <h3 className={cn('mt-4 text-[15px] leading-[22px] font-medium', dim && 'text-fg-2')}>{r.title}</h3>
-      {(r.mission || r.instrument) && <p className="mt-0.5 text-xs text-fg-3">{[r.mission, r.instrument].filter(Boolean).join(' · ')}</p>}
-      <p className="mt-3 line-clamp-3 flex-1 text-[13px] leading-5 text-fg-2" title={contributes}>{contributes}</p>
-      {r.resolution && (
-        <p className="mt-3 text-xs text-fg-3">
-          Resolution <span className="num ml-1 text-fg-2">{r.resolution.split(/[;(]/)[0]!.trim()}</span>
-        </p>
-      )}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3.5">
+        </span>
         <button
           type="button"
           onClick={() => open(r.id)}
-          className="tap inline-flex items-center gap-1.5 rounded-ctl text-[13px] font-medium text-fg transition-colors duration-150 hover:text-accent"
+          className="tap inline-flex items-center rounded-ctl text-[13px] font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
           aria-label={`Inspect provenance: ${r.title}`}
         >
-          <FileSearch className="size-4" aria-hidden />
-          Inspect
-          {r.limitations.length > 0 && (
-            <span className="font-normal text-fg-3">
-              · <span className="num">{r.limitations.length}</span> {r.limitations.length === 1 ? 'limit' : 'limits'}
-            </span>
-          )}
+          Inspect{r.limitations.length > 0 && `, ${r.limitations.length} ${r.limitations.length === 1 ? 'limit' : 'limits'}`}
         </button>
         {r.sourceUrl && (
           <a
             href={r.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="tap ml-auto inline-flex items-center gap-1.5 rounded-ctl text-[13px] text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-fg hover:decoration-fg"
+            className="tap inline-flex items-center gap-1.5 rounded-ctl text-[13px] text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-fg hover:decoration-fg"
           >
             Source
             <ExternalLink className="size-3.5" aria-hidden />
@@ -220,10 +187,10 @@ function DatasetCard({ r }: { r: ProvenanceRecord }) {
 
 /* ------------------------------------------------------------------ limitations */
 
-const SEVERITY_STYLE: Record<Severity, { icon: LucideIcon; tone: string; frame: string }> = {
-  critical: { icon: ShieldAlert, tone: 'text-bad', frame: 'border-bad/40 bg-bad/[0.06]' },
-  major: { icon: TriangleAlert, tone: 'text-warn', frame: 'border-line bg-surface' },
-  minor: { icon: Info, tone: 'text-fg-3', frame: 'border-line bg-surface' },
+const SEVERITY_STYLE: Record<Severity, { icon: LucideIcon; tone: string }> = {
+  critical: { icon: ShieldAlert, tone: 'text-bad' },
+  major: { icon: TriangleAlert, tone: 'text-warn' },
+  minor: { icon: Info, tone: 'text-fg-3' },
 }
 
 function LimitationItem({ l }: { l: Limitation }) {
@@ -232,7 +199,7 @@ function LimitationItem({ l }: { l: Limitation }) {
     <li className="flex gap-3">
       <Icon className={cn('mt-0.5 size-4 shrink-0', tone)} aria-hidden />
       <div className="min-w-0">
-        <p className="text-[14px] leading-5 font-medium">{l.title}</p>
+        <p className="text-sm leading-5 font-semibold">{l.title}</p>
         <p className="mt-1 text-[13px] leading-5 text-fg-2">{l.detail}</p>
       </div>
     </li>
@@ -335,23 +302,22 @@ export function SourcesView() {
                 aria-current={active === s.id ? 'location' : undefined}
                 className={cn(
                   'tap relative flex h-11 items-center px-2.5 text-[13px] transition-colors duration-150',
-                  active === s.id ? 'text-fg' : 'text-fg-3 hover:text-fg',
+                  active === s.id ? 'font-medium text-fg' : 'text-fg-2 hover:text-fg',
                 )}
               >
                 {s.label}
-                {active === s.id && <span className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-accent" aria-hidden />}
+                {active === s.id && <span className="absolute inset-x-2.5 bottom-0 h-0.5 bg-accent" aria-hidden />}
               </a>
             </li>
           ))}
         </ul>
       </nav>
 
-      <div className="mx-auto max-w-[1120px] space-y-16 px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
+      <div className="mx-auto max-w-[1120px] px-4 pt-8 pb-12 sm:px-6 sm:pt-10">
         {/* ---------------------------------------------------------- intro + overview */}
-        <Section id="overview">
+        <section id="overview" aria-labelledby="overview-title" className="scroll-mt-14 space-y-8 pb-10">
           <header className="max-w-[72ch]">
-            <p className="text-xs text-fg-3">NASA Space Apps 2026 project · not endorsed by NASA</p>
-            <h1 id="overview-title" tabIndex={-1} className="mt-2 text-[32px] leading-10 font-medium tracking-[-0.015em] outline-none">
+            <h1 id="overview-title" tabIndex={-1} className="text-[32px] leading-10 font-semibold tracking-tight outline-none">
               Data sources and methods
             </h1>
             <p className="mt-3 text-[16px] leading-6 text-fg-2">
@@ -359,6 +325,7 @@ export function SourcesView() {
                 ? 'Ausnox plans on real Mars terrain: NASA and USGS orbital observations of Jezero crater. Routes and daylight are calculated from that data; the mission itself is hypothetical.'
                 : 'This build runs on demonstration data. The pages below describe the real sources and models, and what stands in for them today.'}
             </p>
+            <p className="mt-2 text-sm text-fg-2">NASA Space Apps 2026 project, not endorsed by NASA</p>
           </header>
 
           {dataMode === 'mock' ? (
@@ -373,10 +340,10 @@ export function SourcesView() {
           ) : null}
 
           {/* Critical findings surface here, not only further down. */}
-          <div className="flex flex-col gap-4 rounded-panel border border-bad/40 bg-bad/[0.06] p-5 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-4 rounded-card bg-bad/8 p-5 sm:flex-row sm:items-center">
             <ShieldAlert className="size-5 shrink-0 text-bad" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-medium">
+              <p className="text-sm font-semibold">
                 {grouped[0]!.items.length} critical {grouped[0]!.items.length === 1 ? 'finding' : 'findings'} to know before reading results
               </p>
               <p className="mt-1 text-[13px] leading-5 text-fg-2">
@@ -387,10 +354,9 @@ export function SourcesView() {
             </div>
             <Button variant="secondary" size="sm" onClick={() => jump('limitations')} className="self-start sm:self-auto">
               See limitations
-              <ArrowRight />
             </Button>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-x-10 gap-y-8 pt-2 md:grid-cols-3">
             <OverviewColumn
               kind="observed"
               title="Real observations"
@@ -410,26 +376,25 @@ export function SourcesView() {
               records={byKind('simulated')}
             />
           </div>
-
-        </Section>
+        </section>
 
         {/* ---------------------------------------------------------- datasets */}
-        <Section id="datasets">
-          <SectionHeading
-            id="datasets"
-            title="Scientific datasets"
-            intro={
-              <>
-                Each card has two separate labels. The <span className="text-fg">badge</span> says what kind of science it is; the{' '}
-                <span className="text-fg">dot</span> says whether this build uses it. Inspect a card for method, coverage, limits and credit.
-              </>
-            }
-          />
+        <PageSection
+          id="datasets"
+          title="Scientific datasets"
+          intro={
+            <>
+              Each source has two separate labels. The <span className="text-fg">badge</span> says what kind of science it is; the{' '}
+              <span className="text-fg">dot</span> says whether this build uses it. Inspect a source for method, coverage, limits and credit.
+            </>
+          }
+        >
+          <div className="space-y-7">
 
           {/* Key: classification vs integration status, side by side so the difference is obvious. */}
-          <dl className="grid gap-4 rounded-panel border border-line bg-surface p-4 text-[13px] md:grid-cols-2 md:p-5">
+          <dl className="grid gap-x-10 gap-y-6 text-[13px] leading-5 md:grid-cols-2">
             <div>
-              <dt className="text-xs text-fg-3">Scientific classification · what it is</dt>
+              <dt className="text-sm font-semibold">Scientific classification: what it is</dt>
               <dd className="mt-2.5 space-y-2">
                 {(['observed', 'derived', 'simulated'] as BadgeKind[]).map((k) => (
                   <p key={k} className="grid grid-cols-[96px_1fr] items-start gap-3">
@@ -439,8 +404,8 @@ export function SourcesView() {
                 ))}
               </dd>
             </div>
-            <div className="border-t border-line pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-5">
-              <dt className="text-xs text-fg-3">Integration status · is it used here</dt>
+            <div>
+              <dt className="text-sm font-semibold">Integration status: is it used here</dt>
               <dd className="mt-2.5 space-y-2">
                 {STATUS_ORDER.filter((s) => dataMode === 'mock' || s !== 'demo-stand-in').map((s) => (
                   <p key={s} className="grid grid-cols-[96px_1fr] items-start gap-3">
@@ -452,7 +417,7 @@ export function SourcesView() {
             </div>
           </dl>
 
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2">
             <ChipFilter<'all' | BadgeKind>
               label="Type"
               value={kind}
@@ -484,7 +449,7 @@ export function SourcesView() {
               The active adapters did not provide a source register
             </StatusAlert>
           ) : shown.length === 0 ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-card border border-dashed border-line-strong p-4 text-[13px] text-fg-2">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-fg-2">
               No sources match these filters
               <Button
                 variant="ghost"
@@ -498,73 +463,66 @@ export function SourcesView() {
               </Button>
             </div>
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label={`${shown.length} sources`}>
+            <ul aria-label={`${shown.length} sources`}>
               {shown.map((r) => (
-                <DatasetCard key={r.id} r={r} />
+                <DatasetRow key={r.id} r={r} />
               ))}
             </ul>
           )}
-        </Section>
+          </div>
+        </PageSection>
 
         {/* ---------------------------------------------------------- methodology */}
-        <Section id="methodology">
-          <SectionHeading
-            id="methodology"
-            title="Methodology"
-            intro="How a plan is built, in the order Ausnox runs it. Open any step for the formula and how it was validated."
-          />
-          <ol className="grid gap-3 md:grid-cols-2">
+        <PageSection
+          id="methodology"
+          title="Methodology"
+          intro="How a plan is built, in the order Ausnox runs it. Open any step for the formula and how it was validated."
+        >
+          <div className="space-y-7">
+          <ol>
             {METHODS.map((m, i) => (
-              <li key={m.id} className="flex flex-col rounded-panel border border-line bg-surface">
-                <div className="flex gap-4 p-5 pb-4">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-raised text-fg" aria-hidden>
-                    <m.icon className="size-[18px]" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-[15px] leading-6 font-medium">
-                        <span className="num mr-2 text-xs text-fg-3">{String(i + 1).padStart(2, '0')}</span>
-                        {m.title}
-                      </h3>
-                      <KindBadge kind={dataMode === 'mock' && /Not implemented/.test(m.now.mock) ? 'illustrative' : m.kind} />
-                    </div>
-                    <p className="mt-1.5 text-[13px] leading-5 text-fg-2">{m.summary}</p>
-                  </div>
+              <li key={m.id} className="grid grid-cols-[28px_minmax(0,1fr)] border-t border-line pt-5 pb-2 first:border-t-0 first:pt-0">
+                <span className="num text-[22px] leading-7 font-light text-fg-2">{i + 1}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base leading-7 font-semibold">{m.title}</h3>
+                  <KindBadge kind={dataMode === 'mock' && /Not implemented/.test(m.now.mock) ? 'illustrative' : m.kind} />
                 </div>
-                <RadixCollapsible.Root className="mt-auto border-t border-line">
-                  <RadixCollapsible.Trigger className="tap group flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs text-fg-3 transition-colors duration-150 hover:text-fg">
+                <p className="col-start-2 mt-1 max-w-[68ch] text-sm leading-[21px] text-fg-2">{m.summary}</p>
+                <RadixCollapsible.Root className="col-start-2 mt-1">
+                  <RadixCollapsible.Trigger className="tap group flex items-center gap-1 rounded-ctl py-2 text-left text-[13px] text-fg-2 transition-colors duration-150 hover:text-fg">
                     <span>Formula and validation</span>
                     <ChevronDown className="size-4 transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden />
                   </RadixCollapsible.Trigger>
-                  <RadixCollapsible.Content className="space-y-3 px-5 pb-5 text-[13px] leading-5">
+                  <RadixCollapsible.Content className="max-w-[72ch] space-y-3 pt-1 pb-4 text-[13px] leading-5">
                     <p className="text-fg-2">{m.technical}</p>
-                    <div className="rounded-card bg-raised p-3.5">
-                      <p className="text-xs text-fg-3">In this build</p>
-                      <p className="mt-1">{m.now[dataMode]}</p>
+                    <div>
+                      <p className="font-semibold">In this build</p>
+                      <p className="mt-0.5 text-fg-2">{m.now[dataMode]}</p>
                     </div>
                   </RadixCollapsible.Content>
                 </RadixCollapsible.Root>
               </li>
             ))}
           </ol>
-        </Section>
+          </div>
+        </PageSection>
 
         {/* ---------------------------------------------------------- limitations */}
-        <Section id="limitations">
-          <SectionHeading
-            id="limitations"
-            title="Scientific limitations"
-            intro="Known limits of the data and models, stated rather than hidden in the numbers. Most important first."
-          />
-          <div className="space-y-4">
+        <PageSection
+          id="limitations"
+          title="Scientific limitations"
+          intro="Known limits of the data and models, stated rather than hidden in the numbers. Most important first."
+        >
+          <div className="space-y-7">
+          <div className="space-y-9">
             {grouped.map(({ s, items }) =>
               items.length === 0 ? null : (
-                <div key={s} className={cn('rounded-panel border p-5', SEVERITY_STYLE[s].frame)}>
+                <div key={s} className={cn(s === 'critical' && 'rounded-card bg-bad/8 p-5')}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 className="text-[15px] font-medium">
+                    <h3 className="text-base font-semibold">
                       {SEVERITY[s].label} <span className="num ml-1 text-xs font-normal text-fg-3">{items.length}</span>
                     </h3>
-                    <p className="text-xs text-fg-3">{SEVERITY[s].hint}</p>
+                    <p className="text-[13px] text-fg-2">{SEVERITY[s].hint}</p>
                   </div>
                   <ul className={cn('mt-4 grid gap-x-8 gap-y-5', s !== 'critical' && 'md:grid-cols-2')}>
                     {items.map((l) => (
@@ -575,28 +533,29 @@ export function SourcesView() {
               ),
             )}
           </div>
-          <ul className="grid gap-4 text-[13px] sm:grid-cols-3">
+          <ul className="grid gap-x-8 gap-y-5 border-t border-line pt-6 text-[13px] sm:grid-cols-3">
             {[
               ['Nothing is live', 'The habitat is fictional. No astronaut, vehicle or shelter is tracked, and there is no telemetry.'],
               ['Feasible is not safe', 'Feasible always means feasible under the selected assumptions. No route is certified safe.'],
               ['No guessed values', 'Missing data shows as unknown or indeterminate. Gaps are never filled with estimates.'],
             ].map(([t, d]) => (
-              <li key={t} className="border-l-2 border-accent/60 pl-3">
-                <p className="font-medium">{t}</p>
+              <li key={t}>
+                <p className="text-sm font-semibold">{t}</p>
                 <p className="mt-1 leading-5 text-fg-2">{d}</p>
               </li>
             ))}
           </ul>
-        </Section>
+          </div>
+        </PageSection>
 
         {/* ---------------------------------------------------------- references */}
-        <Section id="references">
-          <SectionHeading
-            id="references"
-            title="Technical references and credits"
-            intro="Citations, validation evidence and runtime dependencies, for anyone checking the work."
-          />
-          <div className="space-y-2.5">
+        <PageSection
+          id="references"
+          title="Technical references and credits"
+          intro="Citations, validation evidence and runtime dependencies, for anyone checking the work."
+        >
+          <div className="space-y-7">
+          <div className="-mt-3.5 lg:-mt-2.5">
             <Disclosure summary="Citations and attribution" hint={`${records.length} sources, with coverage and resolution`}>
               <ul className="divide-y divide-line">
                 {records.map((r) => (
@@ -680,22 +639,22 @@ export function SourcesView() {
               </p>
             </Disclosure>
           </div>
-        </Section>
+          </div>
+        </PageSection>
 
         {demo && (
-          <section aria-labelledby="demo-title" className="space-y-6 border-t border-line pt-10">
-            <SectionHeading
-              id="demo"
-              title="Demo scenarios"
-              intro="Puts the demonstration adapters into a failure condition so each unavailable state can be checked. Only exists with mock adapters"
-            />
+          <PageSection
+            id="demo"
+            title="Demo scenarios"
+            intro="Puts the demonstration adapters into a failure condition so each unavailable state can be checked. Only exists with mock adapters"
+          >
             <fieldset>
               <legend className="sr-only">Demo scenario</legend>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {demo.scenarios.map((s) => (
                   <li key={s.id}>
-                    <label className="tap flex h-full cursor-pointer gap-3 rounded-card border border-line bg-surface p-4 transition-colors duration-150 hover:bg-raised has-checked:border-fg-2 has-focus-visible:outline-2 has-focus-visible:outline-accent">
-                      <input type="radio" name="demo-scenario" className="mt-1 accent-(--color-fg)" checked={scenario === s.id} onChange={() => void applyScenario(s.id)} />
+                    <label className="tap flex h-full cursor-pointer gap-3 rounded-card bg-surface p-4 transition-colors duration-150 hover:bg-white has-checked:shadow-[inset_0_0_0_1.5px_var(--color-accent)] has-focus-visible:outline-2 has-focus-visible:outline-accent">
+                      <input type="radio" name="demo-scenario" className="mt-1 accent-(--color-accent)" checked={scenario === s.id} onChange={() => void applyScenario(s.id)} />
                       <span>
                         <span className="block text-[13px] font-medium">{s.title}</span>
                         <span className="mt-1 block text-[13px] text-fg-2">{s.description}</span>
@@ -705,14 +664,14 @@ export function SourcesView() {
                 ))}
               </ul>
             </fieldset>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button onClick={() => setView('control')}>See it in mission control</Button>
               <p className="text-[13px] text-fg-2" role="status">
                 {scenario === 'nominal' ? 'All adapters nominal' : `Active: ${demo.scenarios.find((s) => s.id === scenario)?.title}`}
-                {terrainError && ' · terrain is currently unavailable'}
+                {terrainError && ', terrain is currently unavailable'}
               </p>
             </div>
-          </section>
+          </PageSection>
         )}
       </div>
     </div>

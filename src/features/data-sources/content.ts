@@ -5,15 +5,12 @@
  * Audited against the code: the 3D terrain viewer (src/components/map/three) is implemented; Mars Trek
  * imagery is probed per session; routing, Mars24 and feasibility run in the scientific engine in real mode.
  */
-import type { LucideIcon } from 'lucide-react'
-import { Box, Footprints, Mountain, Route, Scale, Sun } from 'lucide-react'
 import type { BadgeKind } from '@/components/provenance/Provenance'
 import { SOL_SECONDS, type DataMode } from '@/services'
 
 export interface Method {
   id: string
   title: string
-  icon: LucideIcon
   kind: BadgeKind
   /** One sentence a non-specialist can read. */
   summary: string
@@ -29,7 +26,6 @@ export const METHODS: Method[] = [
   {
     id: 'terrain',
     title: 'Terrain processing',
-    icon: Mountain,
     kind: 'derived',
     summary: 'Turns measured elevation into a slope for every 2 m cell. Cells with missing data are never walked through.',
     technical:
@@ -43,7 +39,6 @@ export const METHODS: Method[] = [
   {
     id: 'routing',
     title: 'A* routing',
-    icon: Route,
     kind: 'derived',
     summary: 'Searches the slope grid for the shortest walkable path, or one that prefers gentler ground. The return leg is planned separately.',
     technical:
@@ -57,7 +52,6 @@ export const METHODS: Method[] = [
   {
     id: 'daylight',
     title: 'Daylight',
-    icon: Sun,
     kind: 'derived',
     summary: 'Calculates local solar time, sunrise and sunset at the habitat with NASA’s Mars24 equations. A modelled sky, not a forecast.',
     technical: `Local true solar time, sunrise and sunset from the NASA GISS Mars24 equations at the habitat. One sol is ${SOL_SECONDS.toLocaleString('en-US')} Earth seconds, and Mars clock hours are converted to Earth seconds before any sum with walking time.`,
@@ -70,7 +64,6 @@ export const METHODS: Method[] = [
   {
     id: 'walking',
     title: 'Walking time',
-    icon: Footprints,
     kind: 'simulated',
     summary: 'Route length divided by an assumed walking speed, plus the time spent at each science stop.',
     technical:
@@ -84,7 +77,6 @@ export const METHODS: Method[] = [
   {
     id: 'feasibility',
     title: 'Feasibility',
-    icon: Scale,
     kind: 'simulated',
     summary: 'Checks whether you can get back before sunset or the EVA limit, with your reserve intact. Missing inputs give “indeterminate”, never a guess.',
     technical:
@@ -98,7 +90,6 @@ export const METHODS: Method[] = [
   {
     id: 'terrain-3d',
     title: '3D terrain view',
-    icon: Box,
     kind: 'derived',
     summary: 'Shows the same elevation grid as a 3D surface you can orbit. Any vertical exaggeration is labelled; measurements never change with it.',
     technical:

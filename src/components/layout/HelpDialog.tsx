@@ -1,16 +1,10 @@
 import {
-  ArrowRight,
   BookOpen,
   ChartNoAxesColumn,
   Database,
-  Flag,
   Info,
-  MapPin,
   Play,
-  Route,
   ShieldAlert,
-  SlidersHorizontal,
-  Timer,
   type LucideIcon,
 } from 'lucide-react'
 import { Tabs } from 'radix-ui'
@@ -31,18 +25,18 @@ const TABS: { id: string; label: string; short: string; icon: LucideIcon }[] = [
   { id: 'about', label: 'About Ausnox', short: 'About', icon: Info },
 ]
 
-const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: MapPin, title: 'Place a habitat', body: 'Click the map, or enter coordinates. The habitat is hypothetical.' },
-  { icon: Flag, title: 'Choose a destination', body: 'Pick a science waypoint or place your own, then add stops on the way.' },
-  { icon: Route, title: 'Calculate and compare routes', body: 'Shortest walkable path vs a route that prefers gentler slopes.' },
-  { icon: SlidersHorizontal, title: 'Adjust assumptions', body: 'Speed, slope limit, reserve and start time live under advanced assumptions.' },
-  { icon: Timer, title: 'Run the simulated clock', body: 'Watch the return margin shrink against sunset and the EVA limit.' },
+const STEPS: { title: string; body: string }[] = [
+  { title: 'Place a habitat', body: 'Click the map, or enter coordinates. The habitat is hypothetical.' },
+  { title: 'Choose a destination', body: 'Pick a science waypoint or place your own, then add stops on the way.' },
+  { title: 'Calculate and compare routes', body: 'Shortest walkable path vs a route that prefers gentler slopes.' },
+  { title: 'Adjust assumptions', body: 'Speed, slope limit, reserve and start time are in Setup, under the route preference.' },
+  { title: 'Run the simulated clock', body: 'Watch the return margin shrink against sunset and the EVA limit.' },
 ]
 
 function Heading({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
     <div className="mb-4">
-      <h3 className="text-[15px] leading-6 font-medium">{children}</h3>
+      <h3 className="text-base leading-6 font-semibold">{children}</h3>
       {sub && <p className="mt-0.5 text-[13px] text-fg-2">{sub}</p>}
     </div>
   )
@@ -82,7 +76,7 @@ export function HelpDialog() {
               value={id}
               className={cn(
                 'tap flex h-9 shrink-0 items-center justify-center gap-1.5 md:justify-start md:gap-2.5 rounded-ctl px-2.5 text-left text-[13px] whitespace-nowrap text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg',
-                'data-[state=active]:bg-hover data-[state=active]:text-fg data-[state=active]:shadow-[inset_0_-2px_0_var(--color-accent)] md:data-[state=active]:shadow-[inset_2px_0_0_var(--color-accent)]',
+                'data-[state=active]:bg-hover data-[state=active]:text-fg',
               )}
             >
               <Icon className="size-4 shrink-0" aria-hidden />
@@ -99,25 +93,20 @@ export function HelpDialog() {
           <Tabs.Content value="start" className="px-5 py-5 outline-none">
             <Heading sub="Five steps from an empty map to a verdict">Planning a Marswalk</Heading>
             <ol className="space-y-1">
-              {STEPS.map(({ icon: Icon, title, body }, i) => (
-                <li key={title} className="flex gap-3.5 rounded-card p-2.5">
-                  <span className="relative grid size-8 shrink-0 place-items-center rounded-[8px] bg-raised text-fg" aria-hidden>
-                    <Icon className="size-4" />
-                  </span>
+              {STEPS.map(({ title, body }, i) => (
+                <li key={title} className="flex gap-3 py-2">
+                  <span className="num w-5 shrink-0 text-[22px] leading-7 font-light text-fg-2">{i + 1}</span>
                   <div className="min-w-0">
-                    <p className="text-[13px] leading-5 font-medium">
-                      <span className="num mr-1.5 text-xs text-fg-3">{i + 1}</span>
-                      {title}
-                    </p>
+                    <p className="text-sm leading-6 font-semibold">{title}</p>
                     <p className="text-[13px] leading-5 text-fg-2">{body}</p>
                   </div>
                 </li>
               ))}
             </ol>
             <p className="mt-3 text-[13px] text-fg-2">
-              New here? Press <span className="text-fg">Sample</span> in the mission planner to load a ready-made mission.
+              New here? Press <span className="text-fg">Sample</span> in Plan, on the Setup tab, to load a ready-made mission.
             </p>
-            <div className="mt-5 rounded-card border border-line p-3.5">
+            <div className="mt-5 border-t border-line pt-4">
               <Collapsible title="Keyboard and accessibility" hint="Everything works without a pointer">
                 <dl className="divide-y divide-line">
                   <Term term="Tab">Reaches every control</Term>
@@ -156,7 +145,7 @@ export function HelpDialog() {
                     <li key={f} className="flex gap-3 text-[13px]">
                       <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-hidden />
                       <p className="leading-5 text-fg-2">
-                        <span className="font-medium text-fg">{short}</span> ·{' '}
+                        <span className="font-medium text-fg">{short}</span>:{' '}
                         {f === 'feasible'
                           ? 'every known constraint is met. Not a safety certification'
                           : f === 'infeasible'
@@ -170,7 +159,7 @@ export function HelpDialog() {
             </section>
             <section>
               <Heading sub="Two separate labels appear across the app">Scientific labels</Heading>
-              <p className="mb-2 text-xs text-fg-3">Classification · what kind of science a value is</p>
+              <p className="mb-2 text-[13px] text-fg-2">Classification: what kind of science a value is</p>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {(Object.keys(KIND_META) as BadgeKind[]).map((k) => (
                   <li key={k} className="flex items-start gap-2.5 text-[13px] leading-5">
@@ -179,7 +168,7 @@ export function HelpDialog() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 mb-2 text-xs text-fg-3">Status · whether this build uses a source</p>
+              <p className="mt-4 mb-2 text-[13px] text-fg-2">Status: whether this build uses a source</p>
               <ul className="flex flex-wrap gap-x-5 gap-y-2">
                 {(['integrated', 'unavailable', 'planned'] as const).map((s) => (
                   <li key={s} title={STATUS_META[s].meaning}>
@@ -213,7 +202,7 @@ export function HelpDialog() {
               )}
             </section>
             {dataMode === 'real' && (
-              <div className="flex gap-3 rounded-card border border-bad/40 bg-bad/[0.06] p-3.5">
+              <div className="flex gap-3 rounded-card bg-bad/8 p-3.5">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
                 <div className="text-[13px] leading-5">
                   <p className="font-medium">Open finding: X2b</p>
@@ -233,7 +222,6 @@ export function HelpDialog() {
               </Button>
               <Button variant="ghost" onClick={() => openSources('limitations')}>
                 Limitations
-                <ArrowRight />
               </Button>
             </div>
           </Tabs.Content>
@@ -248,11 +236,11 @@ export function HelpDialog() {
               </p>
             </section>
             <ul className="grid gap-3 sm:grid-cols-2">
-              <li className="rounded-card border border-line p-3.5">
+              <li className="border-t border-line pt-3">
                 <p className="text-[13px] font-medium">Educational only</p>
                 <p className="mt-1 text-[13px] leading-5 text-fg-2">Not flight-qualified. Not for navigation or safety decisions.</p>
               </li>
-              <li className="rounded-card border border-line p-3.5">
+              <li className="border-t border-line pt-3">
                 <p className="text-[13px] font-medium">Every mission is hypothetical</p>
                 <p className="mt-1 text-[13px] leading-5 text-fg-2">No astronaut, habitat or vehicle is tracked. No telemetry.</p>
               </li>
@@ -267,7 +255,6 @@ export function HelpDialog() {
               </p>
               <Button variant="ghost" size="sm" className="mt-2 -ml-2.5" onClick={() => openSources('references')}>
                 References and credits
-                <ArrowRight />
               </Button>
             </section>
           </Tabs.Content>

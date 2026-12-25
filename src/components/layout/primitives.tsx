@@ -89,6 +89,43 @@ export function Section({
   )
 }
 
+/**
+ * One open section of a full page: heading on the left, content on the right, a rule above. Used instead of
+ * cards on Summary and Sources, so the page reads as one document.
+ */
+export function PageSection({
+  id,
+  title,
+  intro,
+  aside,
+  children,
+  className,
+}: {
+  id: string
+  title: string
+  intro?: ReactNode
+  aside?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className={cn('grid scroll-mt-14 gap-x-12 gap-y-5 border-t border-line-strong py-8 lg:grid-cols-[216px_minmax(0,1fr)] lg:py-10', className)}
+    >
+      <div>
+        <h2 id={`${id}-title`} tabIndex={-1} className="text-[19px] leading-7 font-semibold tracking-[-0.01em] outline-none">
+          {title}
+        </h2>
+        {intro && <p className="mt-1.5 max-w-[64ch] text-sm leading-[22px] text-fg-2">{intro}</p>}
+        {aside && <div className="mt-2.5">{aside}</div>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  )
+}
+
 /** Label over a figure. Figures are tabular so columns of numbers line up. */
 export function Stat({
   label,

@@ -198,6 +198,24 @@ describe('App', () => {
     expect(within(drawer).getByText(/not pathfinding results/)).toBeInTheDocument()
   })
 
+  it('reads the summary from the margin through the day to the assumptions', async () => {
+    render(<App />)
+    await ready()
+    await userEvent.click(screen.getByRole('button', { name: 'Summary' }))
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Verdict',
+      'Daylight and timing',
+      'Elevation profile',
+      'Outbound and return',
+      'Endpoints and stops',
+      'Route comparison',
+      'How the margin is calculated',
+      'Model assumptions used',
+      'How to read these results',
+    ])
+    expect(within(screen.getByRole('region', { name: 'Verdict' })).getByText(/^\+\d/)).toBeInTheDocument()
+  })
+
   it('reveals scientific context on demand while keeping the verdict in the summary', async () => {
     const user = userEvent.setup()
     render(<App />)

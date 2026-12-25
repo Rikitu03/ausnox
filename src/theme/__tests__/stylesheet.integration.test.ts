@@ -14,3 +14,7 @@ it('uses the same palette in the stylesheet', () => {
     Object.fromEntries(Object.entries(expected).map(([k, p]) => [k, PALETTE[p]])),
   )
 })
+
+it('tells the browser the page is light, so native radios and menus match', () => {
+  expect(readFileSync('index.html', 'utf8')).toContain('<meta name="color-scheme" content="light" />')
+})
