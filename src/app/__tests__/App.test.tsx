@@ -173,7 +173,7 @@ describe('App', () => {
     services.demo!.set('solar-unavailable')
     render(<App />)
     expect((await screen.findAllByText('Indeterminate', undefined, { timeout: 4000 })).length).toBeGreaterThan(0)
-    expect(screen.getByText('Daylight window unknown')).toBeInTheDocument()
+    expect(screen.getAllByText('Daylight window unknown').length).toBeGreaterThan(0)
     expect(screen.queryByText('Feasible under selected assumptions')).not.toBeInTheDocument()
   })
 

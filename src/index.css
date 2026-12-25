@@ -303,8 +303,6 @@
   .app-navigation { min-height: 48px; margin-top: 8px; }
 }
 @media (max-width: 639px) {
-  .sim-dock { padding: 12px; gap: 12px; }
-  .sim-dock > :last-child { flex-basis: 100%; }
   .workspace .tap { min-height: 44px; }
 }
 
@@ -328,3 +326,111 @@
 .workspace section footer { flex-shrink: 0; }
 .workspace section [class*="overflow-y-auto"] { overscroll-behavior: contain; padding-bottom: 16px; scroll-padding-block: 16px; }
 @media (pointer: coarse) { .science-details summary { min-height: 44px; } }
+
+/* ---------- Daylight strip ---------- */
+.deck {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 4px;
+}
+.sky-strip {
+  --band: 56px;
+  --lane: 18px;
+}
+.sky-strip-large {
+  --band: 104px;
+  --lane: 26px;
+}
+.sky-field {
+  position: relative;
+  height: var(--band);
+  touch-action: none;
+  border-radius: 14px;
+}
+.sky-field:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.sky-band {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.sky-lane {
+  position: absolute;
+  inset: auto 0 8px;
+  height: var(--lane);
+  transition: opacity 200ms var(--ease-out);
+}
+.sky-block {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+  /* A hairline of sky between neighbours, without changing where any block starts. */
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.55);
+  transform-origin: left;
+  transition:
+    left 240ms var(--ease-out),
+    width 240ms var(--ease-out);
+}
+.strip-margin {
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  border-radius: 6px;
+}
+.strip-label {
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: var(--lane);
+  font-weight: 500;
+  white-space: nowrap;
+}
+@container (max-width: 134px) {
+  .strip-label-rest { display: none; }
+}
+@container (max-width: 74px) {
+  .strip-label { display: none; }
+}
+/* An overrun can be a sliver, so its label sits beside it on a plate of its own. */
+.strip-overrun { z-index: 1; }
+.strip-overrun .strip-label {
+  position: absolute;
+  left: calc(100% + 6px);
+  padding: 0 7px;
+  overflow: visible;
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-bad);
+}
+.sky-cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-fg);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5);
+  pointer-events: none;
+}
+.sky-sun {
+  position: absolute;
+  top: calc(100% - var(--y) * 86%);
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 5px rgb(255 255 255 / 0.35),
+    0 0 22px 8px rgb(255 255 255 / 0.5);
+  transition: opacity 300ms;
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .deck { grid-template-columns: 336px minmax(0, 1fr); gap: 20px; padding: 12px 12px 4px 20px; }
+  .sky-strip { --band: 66px; --lane: 20px; }
+  .sky-strip-large { --band: 120px; --lane: 28px; }
+}

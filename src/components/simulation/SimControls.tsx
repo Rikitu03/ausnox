@@ -2,22 +2,18 @@ import { Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/controls'
 import { Tooltip } from '@/components/ui/overlay'
-import { useSimulationSnapshot } from '@/hooks/useSimulation'
 import { SIM_SPEEDS, SIM_STEP_S, useSimStore } from '@/stores/simStore'
-import { useUiStore } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
-import { formatDuration, formatLtst } from '@/utils/format'
-import { DaylightTimeline } from './DaylightTimeline'
 
 export function SimulatedTag({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-flex h-5 items-center rounded-[5px] border border-line-strong px-1.5 text-xs font-medium tracking-wide text-fg', className)}>
+    <span className={cn('inline-flex h-[18px] items-center rounded-[5px] border border-edge px-1.5 text-[11px] font-medium text-fg-2', className)}>
       SIMULATED
     </span>
   )
 }
 
-export function PlayButton({ size = 'icon' }: { size?: 'icon' | 'lg' }) {
+export function PlayButton({ size = 'icon' }: { size?: 'icon' | 'lg' | 'round' }) {
   const playing = useSimStore((s) => s.playing)
   const endS = useSimStore((s) => s.endS)
   const simS = useSimStore((s) => s.simS)
@@ -25,12 +21,12 @@ export function PlayButton({ size = 'icon' }: { size?: 'icon' | 'lg' }) {
   const pause = useSimStore((s) => s.pause)
   const label = playing ? 'Pause simulation' : simS > 0 && simS < endS ? 'Resume simulation' : 'Start simulation'
   const button = (
-    <Button variant="primary" size={size} disabled={endS <= 0} aria-label={label} onClick={playing ? pause : play} className={size === 'lg' ? 'w-28' : ''}>
+    <Button variant="primary" size={size === 'round' ? 'icon' : size} disabled={endS <= 0} aria-label={label} onClick={playing ? pause : play} className={size === 'lg' ? 'w-28' : size === 'round' ? 'size-11 rounded-full lg:size-[50px] [&_svg]:size-5 [&_svg]:fill-current' : ''}>
       {playing ? <Pause /> : <Play />}
       {size === 'lg' && (playing ? 'Pause' : simS > 0 && simS < endS ? 'Resume' : 'Start')}
     </Button>
   )
-  return size === 'icon' ? <Tooltip label={endS <= 0 ? 'Calculate a mission to simulate it' : label}>{button}</Tooltip> : button
+  return size !== 'lg' ? <Tooltip label={endS <= 0 ? 'Calculate a mission to simulate it' : label}>{button}</Tooltip> : button
 }
 
 export function TransportControls() {
@@ -72,35 +68,5 @@ export function SpeedControl({ className }: { className?: string }) {
       onChange={setSpeed}
       options={SIM_SPEEDS.map((s) => ({ value: s, label: `${s / 60} min/s`, hint: `${s} times real time` }))}
     />
-  )
-}
-
-/** Slim transport strip under the map: clock, play, the sol timeline. */
-export function SimDock({ className, minimal }: { className?: string; minimal?: boolean }) {
-  const snapshot = useSimulationSnapshot()
-  const endS = useSimStore((s) => s.endS)
-  const setView = useUiStore((s) => s.setView)
-  const view = useUiStore((s) => s.view)
-  return (
-    <section aria-label="Simulated mission clock" className={cn('flex items-center gap-4 rounded-panel border border-line-strong bg-surface px-4 py-3', className)}>
-      <PlayButton />
-      <div className="shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="num text-xl leading-6" aria-label={`Simulated local true solar time ${formatLtst(snapshot.ltstHours)}`}>
-            {formatLtst(snapshot.ltstHours)}
-          </span>
-          <SimulatedTag />
-        </div>
-        <p className="mt-0.5 text-xs text-fg-3">
-          {endS <= 0 ? 'Local solar time · no plan' : `Local solar time · T+${formatDuration(snapshot.simS)}`}
-        </p>
-      </div>
-      <DaylightTimeline compact className="flex-1" />
-      {view !== 'simulation' && !minimal && (
-        <Button size="sm" variant="ghost" className="hidden shrink-0 sm:inline-flex" onClick={() => setView('simulation')}>
-          Open simulation
-        </Button>
-      )}
-    </section>
   )
 }

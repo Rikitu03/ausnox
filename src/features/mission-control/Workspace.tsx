@@ -4,7 +4,7 @@ import { CoordinateBar, DemoMapTag, FocusMapButton, ImageryNotice, InspectedCell
 import { MarsMap, type MapPadding } from '@/components/map/MarsMap'
 import { TerrainView } from '@/components/map/TerrainView'
 import { CameraMenu, SurfaceKey, SurfaceTools, ThreeOverlayError } from '@/components/map/three/ThreeChrome'
-import { SimDock } from '@/components/simulation/SimControls'
+import { Deck } from '@/components/simulation/Deck'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/overlay'
 import { PlannerPanel } from '@/features/mission-planner/PlannerPanel'
@@ -209,7 +209,7 @@ export function Workspace({ view }: { view: MapView }) {
               <CoordinateBar quiet={focusMode} className="w-full sm:w-auto sm:max-w-[520px]" />
             </div>
           </div>
-          <SimDock minimal={focusMode} className="pointer-events-auto" />
+          <Deck className="pointer-events-auto rounded-panel bg-bg" />
         </div>
       </div>
 

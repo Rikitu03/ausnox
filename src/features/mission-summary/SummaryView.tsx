@@ -240,7 +240,7 @@ export function SummaryView() {
             )}
 
             <Card title="Daylight and timing" aside={<SourceBadge id="mars24-solar" />}>
-              <DaylightTimeline />
+              <DaylightTimeline large />
               <div className="mt-3">
                 <TimelineKey />
               </div>
