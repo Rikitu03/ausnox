@@ -470,6 +470,81 @@
   scroll-padding-block: 16px;
 }
 
+/* Setup: the walk as one line from the habitat to the destination. */
+.leg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.leg:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 32px;
+  bottom: 2px;
+  left: 14px;
+  border-left: 2px solid var(--color-out);
+}
+.pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.pin svg { width: 16px; }
+.link-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  color: var(--color-accent);
+  font-size: 13px;
+}
+.link-select:hover { text-decoration: underline; text-underline-offset: 3px; }
+.link-select:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.link-select select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
+@media (pointer: coarse) { .link-select { min-height: 44px; } }
+
+/* The field and a hidden copy of its text share one grid cell, so a long name wraps and the field grows. */
+.mission-name {
+  position: relative;
+  display: grid;
+  margin: 0 -8px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.mission-name > textarea,
+.mission-name > span {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 3px 34px 3px 8px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mission-name > span { visibility: hidden; }
+.mission-name > textarea {
+  resize: none;
+  overflow: hidden;
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  letter-spacing: inherit;
+  transition: background 150ms;
+}
+.mission-name > textarea:hover,
+.mission-name > textarea:focus { background: var(--color-surface); }
+.mission-name > svg {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--color-fg-3);
+  pointer-events: none;
+}
+
 /* Under 1024 px the dock is a sheet over the map. Its height is one of three rests. */
 .stage { --rest: 0px; }
 .stage[data-detent='peek'] { --rest: 74px; }

@@ -1,4 +1,4 @@
-import { Box, ChevronUp, Crosshair, Layers, LocateFixed, Maximize2, Minimize2, Minus, Plus, RefreshCw, Scan, X } from 'lucide-react'
+import { Box, ChevronUp, Crosshair, Layers, Maximize2, Minimize2, Minus, Plus, RefreshCw, Scan, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { useState, type FormEvent } from 'react'
 import { StatusAlert } from '@/components/layout/primitives'
@@ -16,7 +16,7 @@ import { placementIssue, validityIssue } from '@/utils/validation'
 import { LayerControls, LayerLegend } from './LayerControls'
 import { ThreeLegendNotes } from './three/ThreeChrome'
 
-const TARGET_LABEL: Record<PlacementTarget, string> = {
+export const TARGET_LABEL: Record<PlacementTarget, string> = {
   habitat: 'habitat',
   destination: 'science destination',
   stop: 'science stop',
@@ -306,50 +306,18 @@ export function CoordinateBar({ className, quiet }: { className?: string; quiet?
   )
 }
 
-/** Instructions while placing, and the explicit snap choice after a refused placement. */
+/** Instructions while placing. A refused spot is answered in the dock, not over the map. */
 export function PlacementBanner({ className }: { className?: string }) {
-  const placement = useUiStore((s) => s.placement)
-  const issue = useUiStore((s) => s.placementIssue)
+  const target = useUiStore((s) => (s.placementIssue ? null : s.placement))
   const cancel = useUiStore((s) => s.cancelPlacement)
-  const confirmSnap = useUiStore((s) => s.confirmSnap)
   const openEntry = useUiStore((s) => s.openCoordinateEntry)
-  if (!placement && !issue) return null
-  const target = issue?.target ?? placement!
   return (
-    <div className={cn(float, 'anim-rise w-[min(440px,calc(100vw-24px))] max-w-full p-3', className)} role="status" aria-live="polite">
-      {issue ? (
-        <StatusAlert
-          tone="warn"
-          title={issue.meta ? `${issue.meta.label} cannot be the ${TARGET_LABEL[target]} as placed` : `That spot cannot be the ${TARGET_LABEL[target]}`}
-          className="border-0 bg-transparent p-0"
-          action={
-            <>
-              {issue.snap && (
-                <Button size="sm" variant="primary" className="h-auto min-h-8 whitespace-normal py-2 text-left" onClick={confirmSnap}>
-                  Use nearest usable cell, {formatMetres(issue.snapDistanceM, 0)} away
-                  {issue.snapSlopeDeg !== null ? ` (${formatDegrees(issue.snapSlopeDeg)})` : ''}
-                </Button>
-              )}
-              <Button size="sm" onClick={() => useUiStore.getState().startPlacement(target)}>
-                Pick another spot
-              </Button>
-              <Button size="sm" variant="ghost" onClick={cancel}>
-                Cancel
-              </Button>
-            </>
-          }
-        >
-          {placementIssue(issue.validity, issue.slopeDeg, issue.maxSlopeDeg)}.{' '}
-          {issue.snap
-            ? `The dashed marker shows the nearest cell with known slope at or below ${issue.maxSlopeDeg}°. Nothing moves unless you choose it`
-            : 'No usable cell within 400 m'}
-        </StatusAlert>
-      ) : (
-        <div className="flex items-center gap-3">
-          <LocateFixed className="size-4 shrink-0 text-accent" aria-hidden />
+    <div role="status">
+      {target && (
+        <div className={cn(float, 'anim-rise flex max-w-[460px] items-center gap-3 p-3 pl-4', className)}>
           <p className="min-w-0 flex-1 text-[13px]">
-            Select a spot on the map for the {TARGET_LABEL[target]}
-            <span className="block text-xs text-fg-3">Any cell with measured terrain at or below the slope limit works. Press Escape to cancel</span>
+            <span className="font-medium">Select a spot on the map for the {TARGET_LABEL[target]}</span>
+            <span className="block text-xs text-fg-2">Any cell with measured terrain at or below the slope limit works. Press Escape to cancel.</span>
           </p>
           <Button size="sm" onClick={() => openEntry(target)}>
             Enter coordinates

@@ -1,9 +1,10 @@
-import { Flag, House, Keyboard, MapPin, Plus, RotateCcw, Trash2 } from 'lucide-react'
-import { useId } from 'react'
-import { Details, EmptyState, FEASIBILITY, PanelHeader, Section, StatusAlert } from '@/components/layout/primitives'
+import { Flag, House, Pencil } from 'lucide-react'
+import { useId, useState, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { Details, FEASIBILITY, Section, StatusAlert } from '@/components/layout/primitives'
 import { KindBadge, SourceBadge } from '@/components/provenance/Provenance'
 import { Button } from '@/components/ui/button'
 import { Collapsible, NumberField, Segmented, Select, Switch } from '@/components/ui/controls'
+import { SettlingNumber } from '@/components/ui/SettlingNumber'
 import { Tooltip } from '@/components/ui/overlay'
 import { ASSUMPTION_LIMITS as LIMITS, services, type GridCoord, type RouteMode } from '@/services'
 import { useActiveResults } from '@/hooks/useActiveResults'
@@ -13,66 +14,126 @@ import { useUiStore, type PlacementTarget } from '@/stores/uiStore'
 import { formatDegrees, formatGeo, formatGrid, formatLtst, formatMargin, formatMetres } from '@/utils/format'
 import { cn } from '@/utils/cn'
 import { validityIssue } from '@/utils/validation'
+import { PlacementNotice } from './PlacementNotice'
 
-function Position({ position }: { position: GridCoord }) {
+/** Slope and elevation under a place, or why they are unknown. */
+function TerrainLine({ position }: { position: GridCoord }) {
   // Re-read terrain whenever it reloads.
   useDataStore((s) => s.revision)
   const sample = services.terrain.sample(position)
   const issue = validityIssue(sample.validity)
+  return issue ? (
+    <p className="text-[13px] text-bad">Unknown terrain: {issue}</p>
+  ) : (
+    <p className="text-[13px] text-fg-2">
+      {formatDegrees(sample.slopeDeg)} slope, {formatMetres(sample.elevationM, 1)}
+    </p>
+  )
+}
+
+function Coordinates({ position }: { position: GridCoord }) {
+  useDataStore((s) => s.revision)
+  const { geo } = services.terrain.sample(position)
   const nominal = useDataStore((s) => s.manifest?.georeference.kind !== 'verified')
   return (
-    <div className="mt-3">
-      {issue ? (
-        <p className="text-xs text-bad">Unknown terrain: {issue}</p>
-      ) : (
-        <dl className="location-metrics">
-          <div>
-            <dt>Elevation</dt>
-            <dd>{formatMetres(sample.elevationM, 1)}</dd>
-          </div>
-          <div>
-            <dt>Slope</dt>
-            <dd>{formatDegrees(sample.slopeDeg)}</dd>
-          </div>
-        </dl>
-      )}
-      <Details title="Coordinates & reference">
-        <p className="num text-xs break-words">
-          x {formatGrid(position.x)} · y {formatGrid(position.y)}
+    <div className="text-xs leading-5 text-fg-2">
+      <p>
+        x {formatGrid(position.x)}, y {formatGrid(position.y)}
+      </p>
+      {geo && (
+        <p>
+          {formatGeo(geo.lonEast, 'lon')}, {formatGeo(geo.latNorth, 'lat')}
         </p>
-        {sample.geo && (
-          <p className="num text-xs break-words">
-            {formatGeo(sample.geo.lonEast, 'lon')} · {formatGeo(sample.geo.latNorth, 'lat')}
-          </p>
-        )}
-        <p>{nominal ? 'Nominal coordinates; not a verified transform.' : 'Planetocentric coordinates, Mars 2000.'}</p>
-      </Details>
+      )}
+      <p>{nominal ? 'Nominal coordinates; not a verified transform.' : 'Planetocentric coordinates, Mars 2000.'}</p>
     </div>
   )
 }
 
-function PlaceActions({ target, placed }: { target: PlacementTarget; placed: boolean }) {
-  const active = useUiStore((s) => s.placement === target)
+/** One place on the walk: marker, name, terrain, its actions, and the time spent there. */
+function Leg({
+  marker,
+  name,
+  spoken,
+  position,
+  empty,
+  target,
+  actions,
+  aside,
+}: {
+  marker: ReactNode
+  name: string
+  /** Short name used in the accessible names of the actions. */
+  spoken: string
+  position: GridCoord | null
+  empty?: string
+  target?: PlacementTarget
+  actions?: ReactNode
+  aside?: ReactNode
+}) {
+  const [showCoordinates, setShowCoordinates] = useState(false)
+  const id = useId()
+  const placing = useUiStore((s) => target !== undefined && s.placement === target)
   const start = useUiStore((s) => s.startPlacement)
   const cancel = useUiStore((s) => s.cancelPlacement)
   const entry = useUiStore((s) => s.openCoordinateEntry)
   const terrainReady = useDataStore((s) => s.manifest !== null)
+  const enter = target && (
+    <Button size="sm" variant="link" disabled={!terrainReady} onClick={() => entry(target)}>
+      Enter coordinates
+    </Button>
+  )
   return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      <Button
-        size="sm"
-        disabled={!terrainReady}
-        aria-pressed={active}
-        onClick={() => (active ? cancel() : start(target))}
-      >
-        <MapPin />
-        {active ? 'Cancel placing' : placed ? 'Move on map' : 'Place on map'}
-      </Button>
-      <Button size="sm" variant="ghost" disabled={!terrainReady} onClick={() => entry(target)}>
-        <Keyboard />
-        Enter coordinates
-      </Button>
-    </div>
+    <li className="leg">
+      {marker}
+      <div className="min-w-0">
+        <p className="leading-5 font-medium break-words">{name}</p>
+        {position ? <TerrainLine position={position} /> : <p className="text-[13px] text-fg-2">{empty}</p>}
+        <div className="flex flex-wrap gap-x-3.5">
+          {target && (
+            <Button size="sm" variant="link" disabled={!terrainReady} aria-pressed={placing} onClick={() => (placing ? cancel() : start(target))}>
+              {placing ? 'Cancel placing' : position ? 'Move on map' : 'Place on map'}
+            </Button>
+          )}
+          {position ? (
+            <Button
+              size="sm"
+              variant="link"
+              aria-label={`${spoken} coordinates`}
+              aria-expanded={showCoordinates}
+              aria-controls={id}
+              onClick={() => setShowCoordinates(!showCoordinates)}
+            >
+              Coordinates
+            </Button>
+          ) : (
+            enter
+          )}
+          {actions}
+        </div>
+        {position && (
+          <div id={id} hidden={!showCoordinates} className="pb-1">
+            {showCoordinates && (
+              <>
+                <Coordinates position={position} />
+                {enter}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {aside}
+    </li>
+  )
+}
+
+/** A native select behind plain link text: a full keyboard and touch picker in the space of two words. */
+function LinkSelect({ text, ...props }: { text: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className={cn('link-select', props.disabled && 'opacity-45')}>
+      <span aria-hidden>{text}</span>
+      <select {...props} />
+    </span>
   )
 }
 
@@ -99,7 +160,9 @@ function PlanState() {
         <span className="min-w-0">
           <span className="block">{f.label}</span>
           {okAssessment.returnMarginS !== null && (
-            <span className="block text-fg-2">{formatMargin(okAssessment.returnMarginS)} return margin</span>
+            <span className="block text-fg-2">
+              Return margin <SettlingNumber value={okAssessment.returnMarginS} format={formatMargin} />
+            </span>
           )}
         </span>
       </p>
@@ -128,6 +191,7 @@ export function PlannerPanel() {
   const waypointsError = useDataStore((s) => s.waypointsError)
   const terrainError = useDataStore((s) => s.terrainError)
   const startPlacement = useUiStore((s) => s.startPlacement)
+  const deciding = useUiStore((s) => s.placementIssue !== null)
   const nameId = useId()
   const a = config.assumptions
   const scenarios = services.solar.listScenarios()
@@ -144,58 +208,57 @@ export function PlannerPanel() {
       .attemptPlace(as, wp.position, { label: wp.title, waypointId: wp.id, durationMin: wp.suggestedDurationMin })
   }
 
+  const waypointOptions = (
+    <>
+      <option value="" disabled>
+        {waypointsError ? 'Waypoints unavailable' : waypoints.length === 0 ? 'No science waypoints listed' : 'Science waypoints'}
+      </option>
+      {waypoints.map((w) => (
+        <option key={w.id} value={w.id}>
+          {w.title} ({w.labelQuality === 'cited' ? 'cited rover position' : 'illustrative'})
+        </option>
+      ))}
+    </>
+  )
+
   return (
     <>
-      <PanelHeader
-        title="Mission planner"
-        meta={isDemo ? 'Sample mission' : 'Hypothetical Marswalk'}
-        actions={
-          <>
-            <Tooltip label="Load the sample mission">
-              <Button size="sm" variant="ghost" onClick={() => useUiStore.getState().loadSample()}>
-                Sample
-              </Button>
-            </Tooltip>
-            <Tooltip label="Clear the mission">
-              <Button size="sm" variant="ghost" onClick={m.reset}>
-                <RotateCcw />
-                Reset
-              </Button>
-            </Tooltip>
-          </>
-        }
-      />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <Section title="Mission setup">
-          <label htmlFor={nameId} className="mb-2 block text-sm font-medium text-fg-2">
+        <div className="px-5 pt-4 empty:hidden">
+          <PlacementNotice />
+        </div>
+        <Section>
+          <h2 className="sr-only">Setup</h2>
+          <label htmlFor={nameId} className="sr-only">
             Mission name
           </label>
-          <input
-            id={nameId}
-            value={config.name}
-            maxLength={48}
-            onChange={(e) => m.setName(e.target.value)}
-            className="tap h-9 w-full rounded-ctl border border-edge bg-surface px-2.5 text-[13px] outline-none focus:border-accent"
-          />
-          <div className="mt-3">
-            <p className="mb-2 text-xs font-medium text-fg-2">Route preference</p>
-            <Segmented<RouteMode>
-              label="Route preference"
-              value={config.routeMode}
-              onChange={m.setRouteMode}
-              options={[
-                { value: 'shortest', label: 'Shortest traversable' },
-                { value: 'lower-slope', label: 'Lower slope' },
-              ]}
+          <div className="mission-name">
+            <textarea
+              id={nameId}
+              rows={1}
+              value={config.name}
+              maxLength={48}
+              placeholder="Name this walk"
+              onChange={(e) => m.setName(e.target.value.replace(/\n/g, ' '))}
+              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
             />
-            <Details title="Planning details">
-              <p className="num text-xs break-all">{config.id}</p>
-              <p>
-                Shortest traversable minimizes distance on known terrain under the slope limit. Lower slope accepts
-                extra distance to prefer gentler ground. This preference does not minimize total ascent or energy.
-              </p>
-              <SourceBadge id="route-geometry" />
-            </Details>
+            <span aria-hidden>{config.name || 'Name this walk'} </span>
+            <Pencil aria-hidden />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-fg-2">{isDemo ? 'Sample mission' : 'Hypothetical Marswalk'}</p>
+            <div className="-mr-2.5 flex">
+              <Tooltip label="Load the sample mission">
+                <Button size="sm" variant="ghost" onClick={() => useUiStore.getState().loadSample()}>
+                  Sample
+                </Button>
+              </Tooltip>
+              <Tooltip label="Clear the mission">
+                <Button size="sm" variant="ghost" onClick={m.reset}>
+                  Reset
+                </Button>
+              </Tooltip>
+            </div>
           </div>
         </Section>
 
@@ -207,153 +270,124 @@ export function PlannerPanel() {
           </Section>
         )}
 
-        <Section title="Habitat" aside={<KindBadge kind="simulated" />}>
-          <div className="location-card">
-            {config.habitat ? (
-              <div className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-[8px] bg-fg text-bg" aria-hidden>
-                  <House className="size-4" />
+        <Section>
+          <h3 className="sr-only">The walk, in order</h3>
+          <ol className="itinerary">
+            <Leg
+              marker={
+                <span className="pin rounded-[9px] bg-fg text-bg" aria-hidden>
+                  <House />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-[13px]">Hypothetical habitat</p>
-                  <Position position={config.habitat.position} />
-                </div>
-              </div>
-            ) : (
-              <EmptyState icon={House} title="No habitat yet">
-                Pick any cell with terrain data. The habitat is fictional
-              </EmptyState>
-            )}
-            <PlaceActions target="habitat" placed={!!config.habitat} />
-          </div>
-        </Section>
-
-        <Section title="Science destination">
-          <div className="location-card destination-card">
-            {config.destination ? (
-              <div className="flex gap-3">
-                <span
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-accent-ink"
-                  aria-hidden
-                >
-                  <Flag className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px]">{config.destination.label}</p>
-                  <Position position={config.destination.position} />
-                </div>
-              </div>
-            ) : (
-              <EmptyState icon={Flag} title="No destination yet">
-                Place it on the map or choose a listed waypoint
-              </EmptyState>
-            )}
-            {config.destination && (
-              <NumberField
-                label="Activity duration"
-                className="mt-3 w-full"
-                value={config.destination.durationMin}
-                onCommit={(v) => m.setStopDuration('destination', v)}
-                {...LIMITS.stopDurationMin}
-                unit="min"
-              />
-            )}
-            <PlaceActions target="destination" placed={!!config.destination} />
-            <div className="mt-3">
-              <Select
-                aria-label="Use a science waypoint as the destination"
-                value={config.destination?.waypointId ?? ''}
-                disabled={waypoints.length === 0}
-                onChange={(e) => pickWaypoint(e.target.value, 'destination')}
-              >
-                <option value="" disabled>
-                  {waypointsError
-                    ? 'Waypoints unavailable'
-                    : waypoints.length === 0
-                      ? 'No science waypoints listed'
-                      : 'Choose from science waypoints'}
-                </option>
-                {waypoints.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.title} ({w.labelQuality === 'cited' ? 'cited rover position' : 'illustrative'})
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-        </Section>
-
-        <Section title="Science stops" aside={<span className="num text-xs text-fg-3">{config.stops.length}</span>}>
-          {config.stops.length === 0 ? (
-            <p className="text-[13px] text-fg-3">
-              Optional. Stops are visited in the order listed, then the destination
-            </p>
-          ) : (
-            <ol className="space-y-3">
-              {config.stops.map((s, i) => (
-                <li key={s.id} className="flex items-start gap-3">
-                  <span
-                    className="num grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] border-fg text-xs"
-                    aria-hidden
-                  >
+              }
+              name={config.habitat ? 'Hypothetical habitat' : 'No habitat yet'}
+              spoken="Habitat"
+              position={config.habitat?.position ?? null}
+              empty="Any cell with terrain data works. The habitat is fictional."
+              target="habitat"
+              aside={<KindBadge kind="simulated" className="mt-0.5" />}
+            />
+            {config.stops.map((s, i) => (
+              <Leg
+                key={s.id}
+                marker={
+                  <span className="pin rounded-full bg-surface text-[13px] font-semibold text-fg ring-2 ring-fg ring-inset" aria-hidden>
                     {i + 1}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium leading-5">{s.label}</p>
-                    <Details title="Stop location">
-                      <p className="num text-xs">
-                        x {formatGrid(s.position.x)} · y {formatGrid(s.position.y)}
-                      </p>
-                    </Details>
-                  </div>
+                }
+                name={s.label}
+                spoken={s.label}
+                position={s.position}
+                actions={
+                  <Button size="sm" variant="link" aria-label={`Remove ${s.label}`} onClick={() => m.removeStop(s.id)}>
+                    Remove
+                  </Button>
+                }
+                aside={
                   <NumberField
                     label={`Science time at ${s.label}`}
                     hideLabel
-                    className="w-24 shrink-0"
+                    className="w-[84px]"
                     value={s.durationMin}
                     onCommit={(v) => m.setStopDuration(s.id, v)}
                     {...LIMITS.stopDurationMin}
                     unit="min"
                   />
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Remove ${s.label}`}
-                    onClick={() => m.removeStop(s.id)}
-                  >
-                    <Trash2 />
-                  </Button>
-                </li>
-              ))}
-            </ol>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => startPlacement('stop')} disabled={!!terrainError}>
-              <Plus />
+                }
+              />
+            ))}
+            <Leg
+              marker={
+                <span className="pin rounded-full bg-science text-white" aria-hidden>
+                  <Flag />
+                </span>
+              }
+              name={config.destination?.label ?? 'No destination yet'}
+              spoken="Destination"
+              position={config.destination?.position ?? null}
+              empty="Place it on the map or choose a listed waypoint."
+              target="destination"
+              actions={
+                <LinkSelect
+                  text="Choose waypoint"
+                  aria-label="Use a science waypoint as the destination"
+                  value={config.destination?.waypointId ?? ''}
+                  disabled={waypoints.length === 0}
+                  onChange={(e) => pickWaypoint(e.target.value, 'destination')}
+                >
+                  {waypointOptions}
+                </LinkSelect>
+              }
+              aside={
+                config.destination && (
+                  <NumberField
+                    label="Activity duration"
+                    hideLabel
+                    className="w-[84px]"
+                    value={config.destination.durationMin}
+                    onCommit={(v) => m.setStopDuration('destination', v)}
+                    {...LIMITS.stopDurationMin}
+                    unit="min"
+                  />
+                )
+              }
+            />
+          </ol>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3.5 pl-[42px]">
+            <Button size="sm" variant="link" onClick={() => startPlacement('stop')} disabled={!!terrainError}>
               Add stop on map
             </Button>
             {waypoints.length > 0 && (
-              <Select
-                aria-label="Add a science waypoint as a stop"
-                value=""
-                className="h-8 w-full"
-                onChange={(e) => pickWaypoint(e.target.value, 'stop')}
-              >
-                <option value="" disabled>
-                  Add a waypoint
-                </option>
-                {waypoints.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.title}
-                  </option>
-                ))}
-              </Select>
+              <LinkSelect text="Add a waypoint" aria-label="Add a science waypoint as a stop" value="" onChange={(e) => pickWaypoint(e.target.value, 'stop')}>
+                {waypointOptions}
+              </LinkSelect>
             )}
           </div>
+          <p className="pl-[42px] text-xs text-fg-3">Stops are visited in this order, then the destination.</p>
         </Section>
 
-        <Section>
-          <Collapsible title="Advanced assumptions" hint="Illustrative values. Not NASA operational limits">
+        <Section title="Route preference">
+          <Segmented<RouteMode>
+            label="Route preference"
+            value={config.routeMode}
+            onChange={m.setRouteMode}
+            options={[
+              { value: 'shortest', label: 'Shortest traversable' },
+              { value: 'lower-slope', label: 'Lower slope' },
+            ]}
+          />
+          <Details title="Planning details">
+            <p>
+              Shortest traversable minimizes distance on known terrain under the slope limit. Lower slope accepts
+              extra distance to prefer gentler ground. This preference does not minimize total ascent or energy.
+            </p>
+            <p className="text-xs break-all">Mission ID {config.id}</p>
+            <SourceBadge id="route-geometry" />
+          </Details>
+        </Section>
+
+        <Section className="pt-0">
+          <div className="border-t border-line pt-2">
+          <Collapsible title="Walking speed, reserve and other assumptions" hint="Illustrative values, not NASA operational limits">
             <div className="space-y-3">
               <AssumptionRow label="Walking speed" hint="Constant on all terrain">
                 <NumberField
@@ -455,10 +489,11 @@ export function PlannerPanel() {
               </Button>
             </div>
           </Collapsible>
+          </div>
         </Section>
       </div>
 
-      <footer className="border-t border-line bg-bg/50 p-5">
+      <footer className="px-5 pt-3 pb-3.5">
         {issues.length > 0 && (
           <StatusAlert live tone="bad" title="Mission cannot be calculated yet" className="mb-3">
             <ul className="space-y-1">
@@ -468,7 +503,7 @@ export function PlannerPanel() {
             </ul>
           </StatusAlert>
         )}
-        <Button variant="primary" size="lg" className="w-full" loading={calculating} onClick={() => useUiStore.getState().calculateMission()}>
+        <Button variant={deciding ? 'secondary' : 'primary'} size="lg" className="w-full" loading={calculating} onClick={() => useUiStore.getState().calculateMission()}>
           {calculating ? 'Calculating' : hasResults ? 'Recalculate mission' : 'Calculate mission'}
         </Button>
         <PlanState />

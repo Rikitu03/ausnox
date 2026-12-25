@@ -1,4 +1,4 @@
-import { CircleCheck, CircleHelp, CircleX, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ChevronDown, CircleCheck, CircleHelp, CircleX, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Feasibility } from '@/services'
 import { cn } from '@/utils/cn'
@@ -65,18 +65,6 @@ export const FEASIBILITY: Record<Feasibility, { icon: LucideIcon; color: string;
   indeterminate: { icon: CircleHelp, color: 'text-fg-2', label: 'Indeterminate', short: 'Indeterminate' },
 }
 
-/** Panel that floats over the map on desktop. The same content is reused inside sheets. */
-export function Panel({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
-  return (
-    <section
-      aria-label={label}
-      className={cn('flex min-h-0 flex-col overflow-hidden rounded-panel border border-line bg-surface', className)}
-    >
-      {children}
-    </section>
-  )
-}
-
 export function PanelHeader({ title, meta, actions }: { title: string; meta?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-1">
@@ -101,9 +89,9 @@ export function Section({
   className?: string
 }) {
   return (
-    <div className={cn('border-b border-line px-5 py-5 last:border-b-0', className)}>
+    <div className={cn('px-5 py-3.5', className)}>
       {(title || aside) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-2.5 flex items-center justify-between gap-3">
           {title && <h3 className="text-sm font-semibold text-fg">{title}</h3>}
           {aside}
         </div>
@@ -162,14 +150,23 @@ export function EmptyState({
   )
 }
 
-/** Native disclosure keeps supporting science one keyboard action away. */
-export function Details({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Native disclosure: supporting science stays one keyboard action away. `ruled` is a full-width row under a
+ * hairline, for the disclosures that close a panel.
+ */
+export function Details({ title, children, ruled }: { title: string; children: ReactNode; ruled?: boolean }) {
   return (
-    <details className="science-details group/details">
-      <summary className="cursor-pointer rounded-ctl py-2 text-[13px] font-medium text-fg-2 marker:text-accent hover:text-fg">
+    <details className={cn('science-details group/details', ruled && 'border-t border-line')}>
+      <summary
+        className={cn(
+          'tap flex cursor-pointer list-none items-center rounded-ctl text-[13px] text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden',
+          ruled ? 'justify-between py-3 text-sm text-fg' : 'gap-1 py-2',
+        )}
+      >
         {title}
+        <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform duration-200 ease-out group-open/details:rotate-180" aria-hidden />
       </summary>
-      <div className="space-y-3 pt-2 pb-1 text-[13px] leading-5 text-fg-2">{children}</div>
+      <div className="space-y-3 pt-1 pb-3 text-[13px] leading-5 text-fg-2">{children}</div>
     </details>
   )
 }

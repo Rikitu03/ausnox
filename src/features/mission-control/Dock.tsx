@@ -3,6 +3,7 @@ import { Tabs } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/overlay'
+import { PlacementNotice } from '@/features/mission-planner/PlacementNotice'
 import { PlannerPanel } from '@/features/mission-planner/PlannerPanel'
 import { SimulationControlPanel, SimulationEventsPanel } from '@/features/mission-simulation/SimulationPanels'
 import { LayersPanel, TerrainInspectorPanel } from '@/features/terrain-explorer/TerrainPanels'
@@ -103,6 +104,7 @@ export function Dock({ view, wide, open }: { view: MapView; wide: boolean; open:
           </Tooltip>
         )}
       </div>
+      {view !== 'control' && pagesShown && <PlacementNotice className="mt-4" />}
       <div id="dock-pages" key={view} className="dock-pages anim-fade">
         {TABS.map((t) => {
           const shown = pagesShown && tab === t

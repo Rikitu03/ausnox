@@ -11,6 +11,7 @@ const buttonVariants = cva(
         primary: 'bg-fg text-surface hover:bg-[#2a3550]',
         secondary: 'border border-line-strong bg-surface text-fg hover:bg-raised',
         ghost: 'text-fg-2 hover:bg-raised hover:text-fg',
+        link: 'rounded-[6px] !px-0 font-normal text-accent underline-offset-[3px] hover:underline active:scale-100',
         danger: 'text-bad hover:bg-bad/10',
       },
       size: {

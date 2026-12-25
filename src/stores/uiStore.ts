@@ -16,6 +16,7 @@ export type PlacementTarget = 'habitat' | 'destination' | 'stop'
 
 /** Views that show the map beside the dock. */
 export type MapView = Extract<View, 'control' | 'terrain' | 'simulation'>
+const isMapView = (view: View): view is MapView => view === 'control' || view === 'terrain' || view === 'simulation'
 export type DockTab = 'first' | 'second'
 export type DockLayout = Record<MapView, { open: boolean; tab: DockTab }>
 /** Resting heights of the dock when it is a bottom sheet (under 1024 px). */
@@ -100,6 +101,7 @@ interface UiState {
   detent: Detent
   /** Goes up when someone asks for a result. The route draws itself once per step, never on automatic recalculation. */
   revealSeq: number
+  revealedAt: number
   /**
    * Focus map: the dock is hidden and the map takes the whole workspace. `dock` is left untouched
    * while it is on, so turning it off restores exactly the layout that was there before.
@@ -155,7 +157,10 @@ function apply(target: PlacementTarget, point: GridCoord, meta: PlacementMeta | 
 
 /** Someone asked for a result: show it, and let the map draw it once. */
 const reveal = (set: (fn: (s: UiState) => Partial<UiState>) => void) =>
-  set((s) => ({ dock: { ...s.dock, control: { ...s.dock.control, tab: 'second' } }, detent: 'half', revealSeq: s.revealSeq + 1 }))
+  set((s) => ({ dock: { ...s.dock, control: { ...s.dock.control, tab: 'second' } }, detent: 'half', revealSeq: s.revealSeq + 1, revealedAt: performance.now() }))
+
+/** True just after a result was asked for. Its arrival is then drawn in full; any other change settles quickly. */
+export const isRevealing = () => performance.now() - useUiStore.getState().revealedAt < 3000
 
 const viewFromHash = (): View => {
   const id = window.location.hash.replace(/^#\/?/, '')
@@ -179,13 +184,14 @@ export const useUiStore = create<UiState>((set, get) => ({
   dock: loadDock(),
   detent: 'half',
   revealSeq: 0,
+  revealedAt: -Infinity,
   focusMode: false,
   verticalScale: 1,
   focus: { seq: 0, point: null },
 
   setView(view) {
     if (window.location.hash !== `#/${view}`) window.history.replaceState(null, '', `#/${view}`)
-    set((s) => ({ view, detent: s.detent === 'full' ? 'half' : s.detent, placement: null, placementIssue: null, focusMode: false }))
+    set((s) => ({ view, detent: s.detent === 'full' ? 'half' : s.detent, placement: null, focusMode: false }))
   },
   setMapMode: (mapMode) => set({ mapMode }),
   startPlacement: (target) => set({ placement: target, placementIssue: null, detent: 'peek' }),
@@ -200,9 +206,10 @@ export const useUiStore = create<UiState>((set, get) => ({
       return true
     }
     const snap = check.problem === 'unavailable' ? null : services.terrain.nearestValid(point, SNAP_SEARCH_M, maxSlopeDeg)
-    // The choice waits in Setup, so bring Setup into view with the map still visible beside or above it.
+    // The choice waits in the dock (in Setup on Plan), so bring it into view with the map still visible.
+    const { dock, view } = get()
     set({
-      dock: { ...get().dock, control: { open: true, tab: 'first' } },
+      dock: { ...dock, ...(isMapView(view) ? { [view]: { ...dock[view], open: true } } : {}), control: { open: true, tab: 'first' } },
       detent: 'half',
       focusMode: false,
       placementIssue: {

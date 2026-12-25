@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { services } from '@/services'
@@ -82,6 +82,51 @@ describe('App', () => {
     expect(screen.getByText('Not enough time to return')).toBeInTheDocument()
   })
 
+  it('puts a refused location in Setup with all three choices, and changes nothing until one is made', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await ready()
+    const before = useMissionStore.getState().config
+    act(() => {
+      useUiStore.getState().attemptPlace('destination', { x: 1500, y: 2080 }, { label: 'Far ridge', waypointId: null, durationMin: 20 })
+    })
+    const setup = within(screen.getByRole('tabpanel', { name: 'Mission planner' }))
+    expect(setup.getByText(/Far ridge cannot be the science destination/)).toBeInTheDocument()
+    expect(setup.getByRole('button', { name: 'Pick another spot' })).toBeInTheDocument()
+    expect(setup.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    expect(useMissionStore.getState().config).toBe(before)
+    await user.click(setup.getByRole('button', { name: /^Use nearest usable cell, \d+ m away/ }))
+    expect(useMissionStore.getState().config.destination?.label).toBe('Far ridge (nearest usable cell)')
+    expect(setup.queryByText(/Far ridge cannot be/)).toBeNull()
+  })
+
+  it('shows a refused waypoint where it was chosen, outside Plan too', async () => {
+    render(<App />)
+    await ready()
+    act(() => useUiStore.getState().setView('terrain'))
+    act(() => void useUiStore.getState().attemptPlace('destination', { x: 1500, y: 2080 }))
+    expect(screen.getByRole('tabpanel', { name: 'Layers and science' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Use nearest usable cell/ })).toBeVisible()
+    // Still waiting after a change of view: a decision is never dropped in passing.
+    act(() => useUiStore.getState().setView('control'))
+    expect(screen.getByRole('button', { name: /^Use nearest usable cell/ })).toBeVisible()
+  })
+
+  it('keeps a long mission name whole', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await ready()
+    await openTab('Setup')
+    const long = 'Jezero western delta front reconnaissance walk 2'
+    expect(long).toHaveLength(48)
+    const name = screen.getByRole('textbox', { name: 'Mission name' })
+    await user.clear(name)
+    await user.type(name, long)
+    expect(name).toHaveValue(long)
+    // The sizer behind the field holds the same text, so the field grows by whole lines.
+    expect(name.nextElementSibling).toHaveTextContent(long)
+  })
+
   it('rejects an out-of-range value with a message and keeps the last valid one', async () => {
     const user = userEvent.setup()
     render(<App />)
@@ -99,7 +144,8 @@ describe('App', () => {
     render(<App />)
     await ready()
     await openTab('Setup')
-    await user.click(screen.getAllByRole('button', { name: 'Enter coordinates' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Habitat coordinates' }))
+    await user.click(screen.getByRole('button', { name: 'Enter coordinates' }))
     const dialog = await screen.findByRole('dialog', { name: 'Enter habitat coordinates' })
     await user.type(within(dialog).getByLabelText('x, metres east'), '1500')
     await user.type(within(dialog).getByLabelText('y, metres north'), '2080')
