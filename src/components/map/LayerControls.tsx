@@ -1,4 +1,4 @@
-import { Layers, Mountain, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useId } from 'react'
 import { Details, StatusAlert } from '@/components/layout/primitives'
 import { SourceBadge } from '@/components/provenance/Provenance'
@@ -84,8 +84,7 @@ export function LayerControls() {
   return (
     <div className="space-y-5">
       <div>
-        <label htmlFor={`${group}-base`} className="mb-2 flex items-center gap-2 text-[13px] font-medium">
-          <Layers className="size-4 text-fg-2" aria-hidden />
+        <label htmlFor={`${group}-base`} className="mb-2 block text-sm font-semibold">
           Base surface
         </label>
         <Select id={`${group}-base`} value={basemapId} onChange={(e) => setBasemap(e.target.value)}>
@@ -94,11 +93,11 @@ export function LayerControls() {
             .map((l) => (
               <option key={l.id} value={l.id} disabled={l.availability === 'unavailable'}>
                 {l.title}
-                {l.availability === 'unavailable' ? ' · unavailable' : ''}
+                {l.availability === 'unavailable' ? ' (unavailable)' : ''}
               </option>
             ))}
         </Select>
-        <Details title="Imagery sources & availability">
+        <Details title="Imagery sources and availability">
           {layers
             .filter((l) => l.role === 'basemap')
             .map((l) => (
@@ -118,18 +117,15 @@ export function LayerControls() {
         </Details>
       </div>
       <fieldset>
-        <legend className="mb-2 text-[13px] font-medium">Terrain overlays</legend>
-        <ul className="space-y-1">
+        <legend className="mb-1 text-sm font-semibold">Terrain overlays</legend>
+        <ul>
           {layers
             .filter((l) => l.role === 'overlay')
             .map((l) => (
-              <li key={l.id} className="px-2.5 py-2">
+              <li key={l.id} className="border-b border-line py-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor={`${group}-${l.id}`} className="cursor-pointer text-[13px]">
-                    <span className="flex items-center gap-2">
-                      <Mountain className="size-4 text-fg-2" aria-hidden />
-                      {l.title}
-                    </span>
+                    {l.title}
                   </label>
                   <div className="flex items-center gap-2.5">
                     <SourceBadge id={l.provenanceId} kind={l.illustrative ? 'illustrative' : undefined} />
@@ -143,7 +139,7 @@ export function LayerControls() {
                 </div>
                 {overlays[l.id] && (
                   <>
-                    <Details title={`${l.title} legend & source`}>
+                    <Details title={`${l.title} legend and source`}>
                       <p>{l.mission}</p>
                       <LayerLegend layer={l} />
                       <ImageryError layerId={l.id} />
@@ -157,8 +153,8 @@ export function LayerControls() {
 
       <Details title="Map features">
         <fieldset>
-          <legend className="mb-2 text-[13px] font-medium text-fg-2">Map features</legend>
-          <ul className="space-y-1">
+          <legend className="sr-only">Map features</legend>
+          <ul>
             {(
               [
                 ['coverage', 'Terrain coverage boundary'],
@@ -166,7 +162,7 @@ export function LayerControls() {
                 ['grid', '500 m grid'],
               ] as const
             ).map(([key, label]) => (
-              <li key={key} className="flex items-center justify-between gap-3 px-2.5 py-2">
+              <li key={key} className="flex items-center justify-between gap-3 py-2">
                 <label htmlFor={`${group}-${key}`} className="cursor-pointer text-[13px]">
                   {label}
                 </label>

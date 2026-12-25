@@ -1,4 +1,4 @@
-import { Box, ChevronUp, Crosshair, Layers, Maximize2, Minimize2, Minus, Plus, RefreshCw, Scan, X } from 'lucide-react'
+import { ChevronUp, Crosshair, Layers, Maximize2, Minimize2, Minus, Plus, RefreshCw, Scan, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { useState, type FormEvent } from 'react'
 import { StatusAlert } from '@/components/layout/primitives'
@@ -22,7 +22,7 @@ export const TARGET_LABEL: Record<PlacementTarget, string> = {
   stop: 'science stop',
 }
 
-const float = 'rounded-card border border-line-strong bg-surface'
+const float = 'rounded-card bg-surface shadow-float'
 
 function ToolButton({ label, onClick, pressed, children }: { label: string; onClick?: () => void; pressed?: boolean; children: React.ReactNode }) {
   return (
@@ -33,7 +33,7 @@ function ToolButton({ label, onClick, pressed, children }: { label: string; onCl
         aria-label={label}
         aria-pressed={pressed}
         onClick={onClick}
-        className={cn(pressed ? 'bg-accent text-accent-ink hover:bg-accent/90 hover:text-accent-ink' : 'text-fg')}
+        className={cn('text-[13px] font-semibold', pressed ? 'bg-accent text-accent-ink hover:bg-accent/90 hover:text-accent-ink' : 'text-fg')}
       >
         {children}
       </Button>
@@ -48,8 +48,7 @@ export function MapTools({ className, showLayers }: { className?: string; showLa
   const mode = useUiStore((s) => s.mapMode)
   const focusMap = useUiStore((s) => s.focusMap)
   return (
-    <div className={cn('flex flex-col gap-2', className)} role="toolbar" aria-label="Map tools" aria-orientation="vertical">
-      <div className={cn(float, 'flex flex-col p-1')}>
+    <div className={cn(float, 'flex flex-col p-1', className)} role="toolbar" aria-label="Map tools" aria-orientation="vertical">
         <ToolButton label="Zoom in" onClick={() => mode === '3d' ? three?.zoom(0.8) : map?.zoomIn()}>
           <Plus />
         </ToolButton>
@@ -59,8 +58,7 @@ export function MapTools({ className, showLayers }: { className?: string; showLa
         <ToolButton label="Fit terrain coverage" onClick={() => focusMap()}>
           <Scan />
         </ToolButton>
-      </div>
-      <div className={cn(float, 'flex flex-col p-1')}>
+        <span className="mx-1.5 my-1 border-t border-line" aria-hidden />
         {showLayers && (
           <Popover.Root>
             <Tooltip label="Map layers" side="right">
@@ -76,7 +74,7 @@ export function MapTools({ className, showLayers }: { className?: string; showLa
                 align="start"
                 sideOffset={10}
                 collisionPadding={12}
-                className="anim-fade z-[1000] max-h-[min(560px,calc(100dvh-140px))] w-[min(340px,calc(100vw-80px))] overflow-y-auto rounded-panel border border-line-strong bg-surface p-4"
+                className="anim-fade z-[1000] max-h-[min(560px,calc(100dvh-140px))] w-[min(340px,calc(100vw-80px))] overflow-y-auto rounded-panel bg-surface shadow-pop p-4"
               >
                 <LayerControls />
               </Popover.Content>
@@ -84,9 +82,8 @@ export function MapTools({ className, showLayers }: { className?: string; showLa
           </Popover.Root>
         )}
         <ToolButton label="3D terrain view" pressed={mode === '3d'} onClick={() => useUiStore.getState().setMapMode(mode === '3d' ? '2d' : '3d')}>
-          <Box aria-hidden />
+          <span aria-hidden>3D</span>
         </ToolButton>
-      </div>
     </div>
   )
 }
@@ -94,7 +91,7 @@ export function MapTools({ className, showLayers }: { className?: string; showLa
 const LINE_KEY = [
   { label: 'Outbound route', line: 'border-t-[3px] border-out' },
   { label: 'Return route', line: 'border-t-[3px] border-dashed border-ret' },
-  { label: 'Terrain coverage boundary', line: 'border-t-2 border-dashed border-fg-2' },
+  { label: 'Terrain coverage boundary', line: 'border-t-[1.5px] border-dashed border-fg-2' },
 ]
 
 /** Always-available key to lines, markers, active overlays and their sources. Opens upward from the lower-left corner. */
@@ -123,7 +120,7 @@ export function MapLegend({ className }: { className?: string }) {
           sideOffset={8}
           collisionPadding={12}
           aria-label="Map legend"
-          className="anim-fade z-[1000] max-h-[min(520px,calc(100dvh-160px))] w-[min(300px,calc(100vw-24px))] space-y-3 overflow-y-auto rounded-panel border border-line-strong bg-surface p-3 text-[13px]"
+          className="anim-fade z-[1000] max-h-[min(520px,calc(100dvh-160px))] w-[min(300px,calc(100vw-24px))] space-y-3 overflow-y-auto rounded-panel bg-surface shadow-pop p-3 text-[13px]"
         >
           {mode === '3d' ? (
             <ThreeLegendNotes />
@@ -158,7 +155,7 @@ export function MapLegend({ className }: { className?: string }) {
               Habitat
             </li>
             <li className="flex items-center gap-2">
-              <span className="size-3 rounded-full bg-accent" aria-hidden />
+              <span className="size-3 rounded-full bg-science" aria-hidden />
               Destination
             </li>
             <li className="flex items-center gap-2">
@@ -202,7 +199,7 @@ export function FocusMapButton({ compact }: { compact: boolean }) {
         aria-keyshortcuts={on ? 'Escape' : undefined}
         size={compact ? 'icon' : 'md'}
         onClick={() => set(!on)}
-        className={cn('bg-surface', on && 'border-accent/50')}
+        className={cn('border-transparent bg-surface shadow-float')}
       >
         {on ? <Minimize2 className="text-accent" aria-hidden /> : <Maximize2 aria-hidden />}
         {!compact && <span aria-hidden>{on ? 'Exit focus' : 'Focus map'}</span>}
@@ -228,7 +225,7 @@ export function InspectedCell({ className }: { className?: string }) {
     <div className={cn(float, 'anim-fade w-[min(320px,100%)] py-1.5 pr-1.5 pl-3 text-xs', className)} role="status">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-fg">
-          {measured ? 'Measured terrain' : 'Demo terrain'} · {inspected.validity}
+          {measured ? 'Measured terrain' : 'Demo terrain'}, {inspected.validity}
         </span>
         <div className="flex items-center gap-1">
           <SourceBadge id={manifest?.elevationProvenanceId ?? 'usgs-hirise-dtm'} />
@@ -238,8 +235,12 @@ export function InspectedCell({ className }: { className?: string }) {
         </div>
       </div>
       <p className="num pr-1.5 pb-0.5 text-fg-2">
-        {inspected.geo && `${formatGeo(inspected.geo.lonEast, 'lon')} · ${formatGeo(inspected.geo.latNorth, 'lat')} · `}
-        {formatMetres(inspected.elevationM, 1)} · slope {inspected.slopeDeg === null ? 'unknown' : formatDegrees(inspected.slopeDeg)}
+        {inspected.geo && (
+          <span className="block">
+            {formatGeo(inspected.geo.lonEast, 'lon')}, {formatGeo(inspected.geo.latNorth, 'lat')}
+          </span>
+        )}
+        {formatMetres(inspected.elevationM, 1)}, slope {inspected.slopeDeg === null ? 'unknown' : formatDegrees(inspected.slopeDeg)}
       </p>
     </div>
   )
@@ -275,32 +276,32 @@ export function CoordinateBar({ className, quiet }: { className?: string; quiet?
           <span className="num">{length >= 1000 ? `${length / 1000} km` : `${length} m`}</span>
         </div>
       )}
-      {pxPerM !== null && <div className="h-4 w-px shrink-0 bg-line-strong" aria-hidden />}
+      {pxPerM !== null && (sample || !(quiet || cardShown)) && <div className="h-4 w-px shrink-0 bg-line-strong" aria-hidden />}
       {sample ? (
         <div className="num flex min-w-0 items-center gap-4 whitespace-nowrap">
           <span className="hidden lg:inline" title="Grid metres from the south-west corner of the terrain grid">
-            x {formatGrid(sample.grid.x)} · y {formatGrid(sample.grid.y)}
+            x {formatGrid(sample.grid.x)}, y {formatGrid(sample.grid.y)}
           </span>
           {sample.geo && (
             <span className="hidden md:inline">
-              {formatGeo(sample.geo.lonEast, 'lon')} · {formatGeo(sample.geo.latNorth, 'lat')}
+              {formatGeo(sample.geo.lonEast, 'lon')}, {formatGeo(sample.geo.latNorth, 'lat')}
               {georef === 'nominal-demo' && <span className="text-fg-3"> nominal</span>}
             </span>
           )}
           {issue ? (
             <span className="truncate text-fg">
               {sample.validity === 'slope-unknown'
-                ? `${formatMetres(sample.elevationM, 1)} · slope unknown`
+                ? `${formatMetres(sample.elevationM, 1)}, slope unknown`
                 : `Unknown: ${issue.split('.')[0]!.toLowerCase()}`}
             </span>
           ) : (
             <span className="text-fg">
-              {formatMetres(sample.elevationM, 1)} · {formatDegrees(sample.slopeDeg)}
+              {formatMetres(sample.elevationM, 1)}, {formatDegrees(sample.slopeDeg)} slope
             </span>
           )}
         </div>
       ) : quiet || cardShown ? null : (
-        <span className="truncate">Move over the map or select a cell to read terrain values</span>
+        <span className="truncate">Select the map to read elevation and slope</span>
       )}
     </div>
   )
@@ -546,7 +547,7 @@ export function RegistrationTag({ className }: { className?: string }) {
   if (!layer?.caveat || entry?.state !== 'ready' || entry.imagery.type !== 'tiles') return null
   return (
     <Tooltip label={layer.caveat} side="top">
-      <div tabIndex={0} className={cn(float, 'flex h-9 items-center gap-2 px-2.5 text-xs text-fg-2 outline-none focus-visible:border-fg-2', className)}>
+      <div tabIndex={0} className={cn(float, 'flex h-9 items-center gap-2 px-2.5 text-xs text-fg-2 ', className)}>
         <Crosshair className="size-3.5 shrink-0 text-warn" aria-hidden />
         <span className="hidden sm:inline">{basemapId === 'hirise-ortho' ? 'Overlay registration ±3 m' : 'Context imagery'}</span>
         <span className="sr-only">{layer.caveat}</span>

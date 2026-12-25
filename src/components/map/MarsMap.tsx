@@ -1,13 +1,16 @@
 import L from 'leaflet'
 import { useEffect, useMemo, useRef } from 'react'
-import { ImageOverlay, MapContainer, Marker, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { ImageOverlay, MapContainer, Marker, Pane, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import { useActiveResults } from '@/hooks/useActiveResults'
 import { useSimulationSnapshot } from '@/hooks/useSimulation'
 import { services, type GridCoord, type LayerImagery, type RoundTripRoute, type ScienceWaypoint } from '@/services'
 import { useDataStore } from '@/stores/dataStore'
 import { useMapStore } from '@/stores/mapStore'
 import { useMissionStore } from '@/stores/missionStore'
-import { useUiStore } from '@/stores/uiStore'
+import { isRevealing, useUiStore } from '@/stores/uiStore'
+import { PALETTE } from '@/theme/palette'
+import { prefersReducedMotion, tween } from '@/utils/motion'
+import { partialPath } from './routeReveal'
 
 /**
  * Mars map frame. NASA Mars Trek serves equirectangular tiles in degrees with 2 × 1 tiles at level 0,
@@ -25,11 +28,11 @@ const MARS_CRS: L.CRS = L.Util.extend({}, L.CRS.EPSG4326, { code: 'IAU2000:49900
 const DEFAULT_CENTER: L.LatLngTuple = [18.456, 77.4065]
 
 /** Grid metres -> Leaflet [lat, lng] through the terrain transform; null before terrain loads. */
-function ll(p: GridCoord): L.LatLngTuple | null {
+function ll(p: GridCoord): [number, number] | null {
   const g = services.terrain.toGeo(p)
   return g ? [g.latNorth, g.lonEast] : null
 }
-const lls = (ps: GridCoord[]): L.LatLngTuple[] => ps.map(ll).filter((x): x is L.LatLngTuple => x !== null)
+const lls = (ps: GridCoord[]) => ps.map(ll).filter((x) => x !== null)
 
 const GLYPH = {
   habitat:
@@ -47,9 +50,12 @@ const ICONS = {
   waypoint: icon('mk-waypoint', 14),
   walker: icon('mk-walker', 16),
   inspect: icon('mk-inspect', 18),
-  snap: icon('mk-snap', 22),
+  snap: icon('mk-snap', 34),
   stop: (n: number) => icon('mk-stop', 24, String(n)),
 }
+
+/** Between the base surface (tilePane, 200) and the vector lines (overlayPane, 400). */
+const OVERLAY_PANE = 'terrain-overlays'
 
 export interface MapPadding {
   left: number
@@ -118,13 +124,17 @@ function Controller({ padding }: { padding: MapPadding }) {
     paddingRef.current = padding
   })
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const container = map.getContainer()
     if (!container.clientWidth || !container.clientHeight) return
     map.invalidateSize({ animate: false })
     if (focus.point) {
       const p = ll(focus.point)
-      if (p) map.setView(p, Math.max(map.getZoom(), 16), { animate: !reduce })
+      if (!p) return
+      // Centre it in the part of the map that nothing covers, such as the area above a raised sheet.
+      const zoom = Math.max(map.getZoom(), 16)
+      const { left, right, top, bottom } = paddingRef.current
+      const shift = L.point(right - left, bottom - top).divideBy(2)
+      map.setView(map.unproject(map.project(p, zoom).add(shift), zoom), zoom, { animate: !prefersReducedMotion() })
       return
     }
     if (!manifest) return
@@ -213,7 +223,8 @@ function LayerImage({ layerId, cells, opacity = 1 }: { layerId: string; cells?: 
   const sw = ll(imagery.boundsM.min)
   const ne = ll(imagery.boundsM.max)
   if (!sw || !ne) return null
-  return <ImageOverlay url={imagery.url} bounds={[sw, ne]} opacity={opacity} className={cells ? 'cells' : undefined} />
+  // The base goes in the tile pane, under every overlay, whichever of them loads last.
+  return <ImageOverlay url={imagery.url} bounds={[sw, ne]} opacity={opacity} pane={cells ? OVERLAY_PANE : 'tilePane'} className={cells ? 'cells' : undefined} />
 }
 
 function GridLines({ widthM, heightM }: { widthM: number; heightM: number }) {
@@ -223,28 +234,66 @@ function GridLines({ widthM, heightM }: { widthM: number; heightM: number }) {
     for (let y = 500; y < heightM; y += 500) out.push(lls([{ x: 0, y }, { x: widthM, y }]))
     return out.filter((l) => l.length === 2)
   }, [widthM, heightM])
-  return <Polyline positions={lines} pathOptions={{ color: '#ece9e2', weight: 1, opacity: 0.12, interactive: false }} />
+  return <Polyline positions={lines} pathOptions={{ color: '#fff', weight: 1, opacity: 0.3 }} />
 }
 
-function RouteLines({ route, dim, faint }: { route: RoundTripRoute; dim: boolean; faint?: boolean }) {
-  const out = useMemo(() => lls(route.outbound.path), [route])
-  const back = useMemo(() => lls(route.inbound.path), [route])
-  if (faint) {
-    return (
-      <>
-        <Polyline positions={out} pathOptions={{ color: '#7ed3de', weight: 1.5, opacity: 0.55, dashArray: '2 6', interactive: false }} />
-        <Polyline positions={back} pathOptions={{ color: '#ece6da', weight: 1.5, opacity: 0.45, dashArray: '2 6', interactive: false }} />
-      </>
-    )
-  }
-  const opacity = dim ? 0.3 : 1
+const casing = (weight: number, opacity: number): L.PathOptions => ({ color: '#fff', weight, opacity })
+const OUT_MS = 850
+const BACK_MS = 750
+
+/** The route of the other mode, thin and dotted so it is never taken for the plan. */
+function OtherRoute({ route }: { route: RoundTripRoute }) {
+  const lines = useMemo(() => [lls(route.outbound.path), lls(route.inbound.path)], [route])
   return (
     <>
-      <Polyline positions={out} pathOptions={{ color: '#111110', weight: 7, opacity: opacity * 0.7, interactive: false }} />
-      <Polyline positions={out} pathOptions={{ color: dim ? '#8a8882' : '#7ed3de', weight: 3, opacity, interactive: false }} />
-      {/* Return is dashed as well as lighter, so the two legs differ without colour. */}
-      <Polyline positions={back} pathOptions={{ color: '#111110', weight: 6, opacity: opacity * 0.6, dashArray: '8 9', interactive: false }} />
-      <Polyline positions={back} pathOptions={{ color: dim ? '#8a8882' : '#ece6da', weight: 2.5, opacity, dashArray: '8 9', interactive: false }} />
+      <Polyline positions={lines} pathOptions={casing(4, 0.6)} />
+      <Polyline positions={lines} pathOptions={{ color: PALETTE.ink2, weight: 2, opacity: 0.9, dashArray: '1 6' }} />
+    </>
+  )
+}
+
+/**
+ * The planned round trip. When someone asks for a result it draws itself once, out and then back. Anything
+ * that replaces or outdates the route stops the drawing and leaves the whole line.
+ */
+function RouteLines({ route, dim }: { route: RoundTripRoute; dim: boolean }) {
+  const out = useMemo(() => lls(route.outbound.path), [route])
+  const back = useMemo(() => lls(route.inbound.path), [route])
+  const lines = useRef<Record<'outCasing' | 'out' | 'backCasing' | 'back', L.Polyline | null>>({ outCasing: null, out: null, backCasing: null, back: null })
+
+  useEffect(() => {
+    if (dim || !isRevealing()) return
+    const l = lines.current
+    const drawOut = (t: number) => [l.outCasing, l.out].forEach((p) => p?.setLatLngs(partialPath(out, t)))
+    const drawBack = (t: number) => [l.backCasing, l.back].forEach((p) => p?.setLatLngs(partialPath(back, t)))
+    drawOut(0)
+    drawBack(0)
+    let cancelBack = () => {}
+    const cancelOut = tween(OUT_MS, drawOut, () => {
+      cancelBack = tween(BACK_MS, drawBack)
+    })
+    return () => {
+      cancelOut()
+      cancelBack()
+      drawOut(1)
+      drawBack(1)
+    }
+  }, [out, back, dim])
+
+  const opacity = dim ? 0.35 : 1
+  return (
+    <>
+      <Polyline ref={(p) => void (lines.current.outCasing = p)} positions={out} className="route" interactive={false} pathOptions={casing(7, opacity)} />
+      <Polyline ref={(p) => void (lines.current.backCasing = p)} positions={back} className="route" interactive={false} pathOptions={casing(6.5, opacity)} />
+      <Polyline ref={(p) => void (lines.current.out = p)} positions={out} className="route route-line" interactive={false} pathOptions={{ color: PALETTE.dusk, weight: 3.5, opacity }} />
+      {/* Return is dashed as well as darker, so the two legs differ without colour. */}
+      <Polyline
+        ref={(p) => void (lines.current.back = p)}
+        positions={back}
+        className="route route-line"
+        interactive={false}
+        pathOptions={{ color: PALETTE.ink, weight: 3, opacity, dashArray: '7 6', lineCap: 'butt' }}
+      />
     </>
   )
 }
@@ -269,7 +318,7 @@ function WaypointMarker({ wp }: { wp: ScienceWaypoint }) {
       }}
     >
       <Tooltip direction="top" offset={[0, -8]}>
-        {wp.title} · {quality}
+        {wp.title}, {quality}
       </Tooltip>
     </Marker>
   )
@@ -319,6 +368,7 @@ export function MarsMap({ padding, showWalker }: { padding: MapPadding; showWalk
     >
       <Controller padding={padding} />
       {basemap && <LayerImage key={basemap.id} layerId={basemap.id} />}
+      <Pane name={OVERLAY_PANE} style={{ zIndex: 300 }} />
       {layers
         .filter((l) => l.role === 'overlay' && l.availability === 'available' && overlays[l.id])
         .map((l) => (
@@ -326,29 +376,29 @@ export function MarsMap({ padding, showWalker }: { padding: MapPadding; showWalk
         ))}
       {features.grid && manifest && <GridLines widthM={manifest.grid.widthM} heightM={manifest.grid.heightM} />}
       {features.coverage && coverage.length > 2 && (
-        <Polygon positions={coverage} pathOptions={{ color: '#ece9e2', weight: 1.5, opacity: 0.55, dashArray: '5 6', fill: false, interactive: false }} />
+        <Polygon positions={coverage} pathOptions={{ color: PALETTE.ink, weight: 1.5, opacity: 0.6, dashArray: '5 6', fill: false }} />
       )}
-      {compare && otherRoute?.status === 'ok' && <RouteLines route={otherRoute.route} dim={false} faint />}
+      {compare && otherRoute?.status === 'ok' && <OtherRoute route={otherRoute.route} />}
       {okRoute && <RouteLines route={okRoute} dim={!current} />}
       {features.waypoints && waypoints.map((wp) => <WaypointMarker key={wp.id} wp={wp} />)}
       {config.stops.map((s, i) => (
         <Point key={s.id} p={s.position} icon={ICONS.stop(i + 1)} title={`${s.label}, science stop ${i + 1}`}>
           <Tooltip direction="top" offset={[0, -12]}>
-            {s.label} · {s.durationMin} min
+            {s.label}, {s.durationMin} min
           </Tooltip>
         </Point>
       ))}
       {config.destination && (
         <Point p={config.destination.position} icon={ICONS.destination} title={`${config.destination.label}, science destination`} zIndexOffset={500}>
           <Tooltip direction="top" offset={[0, -14]}>
-            {config.destination.label} · destination
+            {config.destination.label}, destination
           </Tooltip>
         </Point>
       )}
       {config.habitat && (
         <Point p={config.habitat.position} icon={ICONS.habitat} title="Habitat, hypothetical" zIndexOffset={600}>
           <Tooltip direction="top" offset={[0, -14]}>
-            Habitat · hypothetical
+            Hypothetical habitat
           </Tooltip>
         </Point>
       )}
@@ -361,7 +411,7 @@ export function MarsMap({ padding, showWalker }: { padding: MapPadding; showWalk
           <Point p={issue.point} icon={ICONS.inspect} interactive={false} keyboard={false} />
           {issue.snap && (
             <>
-              <Polyline positions={issueLine} pathOptions={{ color: '#e3bb5c', weight: 1.5, dashArray: '3 5', interactive: false }} />
+              <Polyline positions={issueLine} pathOptions={{ color: PALETTE.ink, weight: 2, dashArray: '3 5' }} />
               <Point p={issue.snap} icon={ICONS.snap} interactive={false} keyboard={false} />
             </>
           )}

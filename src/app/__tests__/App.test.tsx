@@ -59,7 +59,7 @@ describe('App', () => {
 
     await user.click(within(nav).getByRole('button', { name: 'Terrain' }))
     expect(screen.getByRole('tabpanel', { name: 'Layers and science' })).toBeInTheDocument()
-    await user.click(screen.getByText('Imagery sources & availability', { exact: true }))
+    await user.click(screen.getByText('Imagery sources and availability', { exact: true }))
     expect(screen.getAllByText(/Unavailable\. Needs the real map adapter/).length).toBe(3)
 
     await user.click(within(nav).getByRole('button', { name: 'Simulate' }))

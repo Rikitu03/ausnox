@@ -159,7 +159,7 @@ function apply(target: PlacementTarget, point: GridCoord, meta: PlacementMeta | 
 const reveal = (set: (fn: (s: UiState) => Partial<UiState>) => void) =>
   set((s) => ({ dock: { ...s.dock, control: { ...s.dock.control, tab: 'second' } }, detent: 'half', revealSeq: s.revealSeq + 1, revealedAt: performance.now() }))
 
-/** True just after a result was asked for. Its arrival is then drawn in full; any other change settles quickly. */
+/** True just after a result was asked for. Its arrival is then drawn in full. An edit ends that: the next result settles quickly. */
 export const isRevealing = () => performance.now() - useUiStore.getState().revealedAt < 3000
 
 const viewFromHash = (): View => {
@@ -285,3 +285,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   setVerticalScale: (verticalScale) => set({ verticalScale }),
   focusMap: (point = null) => set((s) => ({ focus: { seq: s.focus.seq + 1, point } })),
 }))
+
+useMissionStore.subscribe((s, before) => {
+  if (s.config !== before.config) useUiStore.setState({ revealedAt: -Infinity })
+})

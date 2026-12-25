@@ -180,7 +180,7 @@ export function MissionStatusPanel() {
           </div>
         )}
       </div>
-      <footer className="flex gap-2 px-5 pt-3 pb-3.5">
+      <footer hidden={status === 'idle'} className="flex gap-2 px-5 [&[hidden]]:hidden pt-3 pb-3.5">
         <Button variant={okAssessment?.feasibility === 'infeasible' ? 'primary' : 'ghost'} className="flex-1" onClick={() => setView('summary')}>
           Full summary
         </Button>

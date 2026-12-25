@@ -19,7 +19,7 @@ import { activeSurface, SURFACE_LABELS, type SurfaceStyle } from './surface'
  * the scene publishes in the map store, so it can live in the workspace beside the 2D controls.
  */
 
-const float = 'rounded-card border border-line-strong bg-surface'
+const float = 'rounded-card bg-surface shadow-float'
 
 /** Runs a scene action and reports a failure as an overlay error instead of throwing. */
 function act(action: (c: ThreeControls) => void) {
@@ -81,7 +81,7 @@ export function CameraMenu({ compact }: { compact: boolean }) {
     <Popover.Root>
       <Tooltip label="Camera presets and coordinate inspection" side="bottom">
         <Popover.Trigger asChild>
-          <Button aria-label={compact ? 'Camera & inspect' : undefined} size={compact ? 'icon' : 'md'} className="bg-surface">
+          <Button aria-label={compact ? 'Camera & inspect' : undefined} size={compact ? 'icon' : 'md'} className="border-transparent bg-surface shadow-float">
             <Video aria-hidden />
             {!compact && 'Camera & inspect'}
           </Button>
