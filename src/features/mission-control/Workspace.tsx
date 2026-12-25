@@ -1,15 +1,17 @@
 import { PanelLeftOpen } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { CoordinateBar, DemoMapTag, FocusMapButton, ImageryNotice, InspectedCell, MapLegend, MapTools, PlacementBanner, RegistrationTag } from '@/components/map/MapChrome'
 import { MarsMap, type MapPadding } from '@/components/map/MarsMap'
 import { TerrainView } from '@/components/map/TerrainView'
 import { CameraMenu, SurfaceKey, SurfaceTools, ThreeOverlayError } from '@/components/map/three/ThreeChrome'
 import { Deck } from '@/components/simulation/Deck'
 import { Button } from '@/components/ui/button'
-import { useIsRoomy, useIsWide } from '@/hooks/useMediaQuery'
+import { useIsRoomy, useIsShort, useIsWide } from '@/hooks/useMediaQuery'
 import { useUiStore, VIEWS, type MapView } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
+import { prefersReducedMotion } from '@/utils/motion'
 import { Dock, DOCK_CONTROL_ID, focusDockControl } from './Dock'
+import { detentHeight } from './sheetDetents'
 
 /** Matches the dock slide in index.css. */
 const DOCK_SLIDE_MS = 360
@@ -20,18 +22,21 @@ const modalOpen = () => document.querySelector('[role="dialog"]') !== null
 /**
  * The map workspace: the dock, the map as a window in the frame, and the daylight deck along the foot.
  *
- * From 1024 px the dock sits beside the map. Below that it is a bottom sheet over it. Focus map hides the
+ * From 1024 px, and on a phone held sideways, the dock sits beside the map. Otherwise it is a bottom sheet over it. Focus map hides the
  * dock without touching the saved layout, so leaving it restores that layout. The 2D map and, once opened,
  * the 3D scene stay mounted: switching modes, tabs or focus never rebuilds them.
  */
 export function Workspace({ view }: { view: MapView }) {
   const wide = useIsWide()
   const roomy = useIsRoomy()
+  const short = useIsShort()
   const mapMode = useUiStore((s) => s.mapMode)
   const focusMode = useUiStore((s) => s.focusMode)
   const dock = useUiStore((s) => s.dock[view])
   const detent = useUiStore((s) => s.detent)
+  const deciding = useUiStore((s) => s.placementIssue !== null)
   const setDockOpen = useUiStore((s) => s.setDockOpen)
+  const sheeted = !wide && !focusMode
 
   // Mount the 3D viewer the first time it is asked for, then keep it: the scene, camera and GPU
   // buffers survive 2D and back. It renders nothing while hidden.
@@ -44,8 +49,7 @@ export function Workspace({ view }: { view: MapView }) {
   if (!open && docked) setDocked(false)
   useEffect(() => {
     if (!open) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const timer = setTimeout(() => setDocked(true), reduce ? 0 : DOCK_SLIDE_MS)
+    const timer = setTimeout(() => setDocked(true), prefersReducedMotion() ? 0 : DOCK_SLIDE_MS)
     return () => clearTimeout(timer)
   }, [open])
 
@@ -69,11 +73,15 @@ export function Workspace({ view }: { view: MapView }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [wide])
 
+  // A column of tools is taller than the map that a phone leaves above the sheet.
+  const toolRow = !roomy || short
   const is3d = mapMode === '3d'
   // Room left clear when the map frames the terrain. A phone lets the tools overlap the edge instead.
-  const padding: MapPadding = wide
+  const padding: MapPadding = short
+    ? { left: 16, right: 16, top: 12, bottom: 12 }
+    : wide
     ? { left: 72, right: 24, top: 24, bottom: 68 }
-    : { left: roomy ? 72 : 12, right: 12, top: roomy ? 24 : 12, bottom: Math.round(window.innerHeight * 0.33) }
+    : { left: roomy ? 72 : 12, right: 12, top: roomy ? 24 : 12, bottom: sheeted ? (detent === 'peek' ? 130 : Math.round(window.innerHeight * 0.46)) : 56 }
   const layersInDock = view === 'terrain' && open && dock.tab === 'first' && (wide || detent !== 'peek')
   const placementNote = (
     <div className="pointer-events-auto">
@@ -84,7 +92,12 @@ export function Workspace({ view }: { view: MapView }) {
   return (
     <div className="workspace">
       <h1 className="sr-only">{VIEWS.find((v) => v.id === view)!.label}</h1>
-      <div className="stage" data-detent={wide || focusMode ? undefined : detent}>
+      <div
+        className="stage"
+        data-detent={sheeted ? detent : undefined}
+        data-deciding={deciding || undefined}
+        style={{ '--rest': sheeted ? detentHeight(detent, deciding) : '0px' } as CSSProperties}
+      >
         <Dock view={view} wide={wide} open={open} />
 
         <div className={cn('map-window', wide && docked && 'map-window-docked')} id="map-workspace">
@@ -114,8 +127,8 @@ export function Workspace({ view }: { view: MapView }) {
                 <span aria-hidden>Mission panel</span>
               </Button>
             )}
-            <div className="flex items-start gap-2">
-              <MapTools showLayers={!layersInDock} />
+            <div className={cn('flex items-start gap-2', toolRow && 'flex-col')}>
+              <MapTools showLayers={!layersInDock} row={toolRow} />
               {is3d && <SurfaceTools />}
             </div>
           </div>
@@ -142,7 +155,7 @@ export function Workspace({ view }: { view: MapView }) {
               </div>
               <div className="pointer-events-auto ml-auto flex max-w-full min-w-0 flex-col items-end gap-2">
                 <InspectedCell />
-                <CoordinateBar quiet={focusMode || !roomy} className="max-w-[520px]" />
+                <CoordinateBar quiet={focusMode || toolRow} className="max-w-[520px]" />
               </div>
             </div>
           </div>

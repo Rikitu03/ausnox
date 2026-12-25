@@ -155,7 +155,7 @@ function PlanState() {
   if (okAssessment && current) {
     const f = FEASIBILITY[okAssessment.feasibility]
     return (
-      <p className="mt-3 flex items-start gap-2 text-[13px]" role="status">
+      <p className="plan-state mt-3 flex items-start gap-2 text-[13px]" role="status">
         <f.icon className={cn('size-5 shrink-0', f.color)} aria-hidden />
         <span className="min-w-0">
           <span className="block">{f.label}</span>
@@ -169,7 +169,7 @@ function PlanState() {
     )
   }
   return (
-    <p className="mt-3 text-[13px] text-fg-2" role="status">
+    <p className="plan-state mt-3 text-[13px] text-fg-2" role="status">
       {status === 'calculating'
         ? 'Calculating both route modes'
         : stale
@@ -493,7 +493,7 @@ export function PlannerPanel() {
         </Section>
       </div>
 
-      <footer className="px-5 pt-3 pb-3.5">
+      <footer className="planner-footer px-5 pt-3 pb-3.5">
         {issues.length > 0 && (
           <StatusAlert live tone="bad" title="Mission cannot be calculated yet" className="mb-3">
             <ul className="space-y-1">

@@ -42,13 +42,13 @@ function ToolButton({ label, onClick, pressed, children }: { label: string; onCl
 }
 
 /** Shared zoom, fit and layer controls for both renderers. */
-export function MapTools({ className, showLayers }: { className?: string; showLayers: boolean }) {
+export function MapTools({ className, showLayers, row }: { className?: string; showLayers: boolean; row?: boolean }) {
   const map = useMapStore((s) => s.map)
   const three = useMapStore((s) => s.threeControls)
   const mode = useUiStore((s) => s.mapMode)
   const focusMap = useUiStore((s) => s.focusMap)
   return (
-    <div className={cn(float, 'flex flex-col p-1', className)} role="toolbar" aria-label="Map tools" aria-orientation="vertical">
+    <div className={cn(float, 'flex p-1', !row && 'flex-col', className)} role="toolbar" aria-label="Map tools" aria-orientation={row ? 'horizontal' : 'vertical'}>
         <ToolButton label="Zoom in" onClick={() => mode === '3d' ? three?.zoom(0.8) : map?.zoomIn()}>
           <Plus />
         </ToolButton>
@@ -58,7 +58,7 @@ export function MapTools({ className, showLayers }: { className?: string; showLa
         <ToolButton label="Fit terrain coverage" onClick={() => focusMap()}>
           <Scan />
         </ToolButton>
-        <span className="mx-1.5 my-1 border-t border-line" aria-hidden />
+        <span className={row ? 'mx-1 my-1.5 border-l border-line' : 'mx-1.5 my-1 border-t border-line'} aria-hidden />
         {showLayers && (
           <Popover.Root>
             <Tooltip label="Map layers" side="right">

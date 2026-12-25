@@ -10,6 +10,7 @@ import { LayersPanel, TerrainInspectorPanel } from '@/features/terrain-explorer/
 import { useUiStore, type DockTab, type MapView } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
 import { MissionStatusPanel } from './MissionStatusPanel'
+import { SheetGrip } from './MobileSheet'
 
 interface Page {
   tab: string
@@ -42,7 +43,7 @@ export const DOCK_CONTROL_ID = 'dock-control'
 export const focusDockControl = () => requestAnimationFrame(() => document.getElementById(DOCK_CONTROL_ID)?.focus())
 
 /**
- * The one panel of the map views, with two tabs. Beside the map from 1024 px up; a bottom sheet below that.
+ * The one panel of the map views, with two tabs. Beside the map where it fits (see useIsWide), otherwise a bottom sheet.
  *
  * Both pages stay mounted, so typed values and scroll positions survive tab changes and closing. A page or
  * dock that is out of sight has `visibility: hidden`, so it can never hold keyboard focus.
@@ -52,8 +53,46 @@ export function Dock({ view, wide, open }: { view: MapView; wide: boolean; open:
   const detent = useUiStore((s) => s.detent)
   const setDockTab = useUiStore((s) => s.setDockTab)
   const setDockOpen = useUiStore((s) => s.setDockOpen)
-  const setDetent = useUiStore((s) => s.setDetent)
   const pagesShown = open && (wide || detent !== 'peek')
+
+  const tabs = (
+    <div className="flex shrink-0 items-center gap-2">
+      <Tabs.List className="dock-tabs" data-tab={tab} aria-label="Panel">
+        {TABS.map((t) => (
+          // A click also reopens a sheet that is down, including on the tab already selected.
+          <Tabs.Trigger
+            key={t}
+            value={t}
+            className="tap"
+            // On the sheet a press may be the start of a drag, so the tab waits for the click.
+            onMouseDown={(e) => !wide && e.preventDefault()}
+            onClick={() => setDockTab(view, t)}
+          >
+            {PAGES[view][t].tab}
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+      {wide && (
+        <Tooltip label="Hide mission panel" side="bottom">
+          <Button
+            id={open ? DOCK_CONTROL_ID : undefined}
+            variant="ghost"
+            size="icon"
+            aria-label="Hide mission panel"
+            aria-expanded
+            aria-controls="dock"
+            className="-mr-2"
+            onClick={() => {
+              setDockOpen(view, false)
+              focusDockControl()
+            }}
+          >
+            <PanelLeftClose />
+          </Button>
+        </Tooltip>
+      )}
+    </div>
+  )
 
   return (
     <Tabs.Root
@@ -64,46 +103,7 @@ export function Dock({ view, wide, open }: { view: MapView; wide: boolean; open:
       className={cn(wide ? 'dock' : 'sheet', !open && 'dock-away')}
       style={{ visibility: open ? 'visible' : 'hidden' }}
     >
-      {!wide && (
-        <button
-          type="button"
-          id={DOCK_CONTROL_ID}
-          className="sheet-handle"
-          aria-label={detent === 'full' ? 'Collapse mission panel' : 'Expand mission panel'}
-          aria-expanded={detent !== 'peek'}
-          aria-controls="dock-pages"
-          onClick={() => setDetent(detent === 'peek' ? 'half' : detent === 'half' ? 'full' : 'peek')}
-        />
-      )}
-      <div className="flex shrink-0 items-center gap-2">
-        <Tabs.List className="dock-tabs" data-tab={tab} aria-label="Panel">
-          {TABS.map((t) => (
-            // A click also reopens a sheet that is down, including on the tab already selected.
-            <Tabs.Trigger key={t} value={t} className="tap" onClick={() => setDockTab(view, t)}>
-              {PAGES[view][t].tab}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-        {wide && (
-          <Tooltip label="Hide mission panel" side="bottom">
-            <Button
-              id={open ? DOCK_CONTROL_ID : undefined}
-              variant="ghost"
-              size="icon"
-              aria-label="Hide mission panel"
-              aria-expanded
-              aria-controls="dock"
-              className="-mr-2"
-              onClick={() => {
-                setDockOpen(view, false)
-                focusDockControl()
-              }}
-            >
-              <PanelLeftClose />
-            </Button>
-          </Tooltip>
-        )}
-      </div>
+      {wide ? tabs : <SheetGrip controlId={DOCK_CONTROL_ID}>{tabs}</SheetGrip>}
       {view !== 'control' && pagesShown && <PlacementNotice className="mt-4" />}
       <div id="dock-pages" key={view} className="dock-pages anim-fade">
         {TABS.map((t) => {
