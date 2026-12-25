@@ -21,7 +21,7 @@ export function Segmented<T extends string | number>({
 }) {
   const name = useId()
   return (
-    <div role="radiogroup" aria-label={label} className={cn('grid auto-cols-fr grid-flow-col gap-0.5 rounded-ctl border border-line bg-bg p-0.5', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('grid auto-cols-fr grid-flow-col gap-0.5 rounded-[11px] bg-raised p-[3px]', className)}>
       {options.map((o) => {
         const checked = o.value === value
         return (
@@ -29,9 +29,9 @@ export function Segmented<T extends string | number>({
             key={String(o.value)}
             title={o.hint}
             className={cn(
-              'tap relative flex cursor-pointer items-center justify-center rounded-[6px] px-2 text-center text-[13px] transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent',
+              'tap relative flex cursor-pointer items-center justify-center rounded-[8px] px-2 text-center text-[13px] transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent',
               size === 'sm' ? 'h-7' : 'h-8',
-              checked ? 'bg-raised text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-accent' : 'text-fg-2 hover:text-fg',
+              checked ? 'bg-surface font-medium text-fg shadow-float' : 'text-fg-2 hover:text-fg',
             )}
           >
             <input type="radio" name={name} className="sr-only" checked={checked} onChange={() => onChange(o.value)} />
@@ -51,9 +51,9 @@ export function Switch({ checked, onChange, label, disabled, id }: { checked: bo
       onCheckedChange={onChange}
       disabled={disabled}
       aria-label={label}
-      className="relative h-5 w-9 shrink-0 rounded-full border border-line-strong bg-bg transition-colors duration-150 disabled:opacity-40 data-[state=checked]:border-fg data-[state=checked]:bg-fg"
+      className="relative h-5 w-9 shrink-0 rounded-full border border-edge bg-surface transition-colors duration-150 disabled:opacity-40 data-[state=checked]:border-accent data-[state=checked]:bg-accent"
     >
-      <RadixSwitch.Thumb className="block size-3.5 translate-x-[3px] rounded-full bg-fg-2 transition-transform duration-150 ease-out data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-bg" />
+      <RadixSwitch.Thumb className="block size-3.5 translate-x-[3px] rounded-full bg-fg-2 transition-transform duration-150 ease-out data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-surface" />
     </RadixSwitch.Root>
   )
 }
@@ -63,7 +63,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
     <span className="relative block">
       <select
         className={cn(
-          'tap h-9 w-full appearance-none rounded-ctl border border-line-strong bg-raised pr-8 pl-3 text-[13px] text-fg transition-colors duration-150 hover:bg-hover disabled:opacity-45',
+          'tap h-9 w-full appearance-none rounded-ctl border border-edge bg-surface pr-8 pl-3 text-[13px] text-fg transition-colors duration-150 hover:bg-white disabled:opacity-45',
           className,
         )}
         {...props}
@@ -129,8 +129,8 @@ export function NumberField({
       </label>
       <span
         className={cn(
-          'flex h-9 items-center rounded-ctl border bg-bg transition-colors duration-150 focus-within:border-fg-2',
-          error ? 'border-bad' : 'border-line-strong',
+          'flex h-9 items-center rounded-ctl border bg-surface transition-colors duration-150 focus-within:border-accent focus-within:shadow-[0_0_0_1px_var(--color-accent)]',
+          error ? 'border-bad' : 'border-edge',
         )}
       >
         <input

@@ -235,7 +235,7 @@ export const GATES = [
 ]
 
 export const SOFTWARE =
-  'Built with React, Zustand, Leaflet, Three.js, Recharts, Radix UI, Tailwind CSS and Lucide icons. Typefaces: Instrument Sans and IBM Plex Mono. OpenAI GPT models, OpenAI Codex and Anthropic Claude Code assisted planning, interface/code, documentation and verification; the NASA/USGS observations are authentic and were not generated. Full disclosure: docs/AI_USAGE.md and docs/SI_DISCLOSURE.json in the source repository.'
+  'Built with React, Zustand, Leaflet, Three.js, Recharts, Radix UI, Tailwind CSS and Lucide icons. Typeface: Geologica. OpenAI GPT models, OpenAI Codex and Anthropic Claude Code assisted planning, interface/code, documentation and verification; the NASA/USGS observations are authentic and were not generated. Full disclosure: docs/AI_USAGE.md and docs/SI_DISCLOSURE.json in the source repository.'
 
 export const SECTIONS = [
   { id: 'overview', label: 'Overview' },

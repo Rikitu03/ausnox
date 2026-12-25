@@ -18,7 +18,7 @@ export function TopBar() {
   return (
     <header className="app-header grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-4 border-b border-line bg-bg px-4 sm:px-5 lg:flex lg:h-16">
       <a href="#/control" onClick={() => setView('control')} className="flex shrink-0 items-center gap-2 rounded-ctl" aria-label="Ausnox, mission control">
-        <Logo className="size-6 text-accent" />
+        <Logo className="size-6 text-science" />
         <span className="text-base font-semibold tracking-[0.1em]">AUSNOX</span>
       </a>
       <span className="hidden shrink-0 text-xs text-fg-3 xl:inline">{title ?? 'Jezero Crater'}</span>

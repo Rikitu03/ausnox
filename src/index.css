@@ -1,50 +1,54 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/instrument-sans';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource-variable/geologica';
 @import 'leaflet/dist/leaflet.css';
 
 /*
- * Tokens. Neutral semantic roles first, Mars colour second:
- * one graphite ramp, three text roles, one copper accent.
- * Route and status colours carry meaning only and always pair with a
- * line style, icon or word.
+ * Tokens. The light Mars sky palette, mirrored in src/theme/palette.ts for Leaflet, Three.js and charts.
+ * Dusk blue means "selected" and "outbound"; hematite means science. Route and status colours always
+ * pair with a line style, icon or word.
  */
 @theme {
-  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-sans: 'Geologica Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-bg: #10100f;
-  --color-surface: #191918;
-  --color-raised: #252523;
-  --color-hover: #2b2b29;
-  --color-line: rgb(236 233 226 / 0.09);
-  --color-line-strong: rgb(236 233 226 / 0.18);
+  --color-bg: #e9ecea;
+  --color-surface: #f8f9f7;
+  --color-raised: #dce1df;
+  --color-hover: #e1e5e3;
+  --color-line: #d5dad8;
+  --color-line-strong: #c0c8c7;
+  --color-edge: #78828e;
 
-  --color-fg: #ecebe7;
-  --color-fg-2: #bcbab4;
-  --color-fg-3: #a3a19a;
+  --color-fg: #1a2233;
+  --color-fg-2: #4a5366;
+  --color-fg-3: #5b6475;
 
-  --color-accent: #dc8f55;
-  --color-accent-ink: #1b1008;
-  --color-accent-soft: rgb(220 143 85 / 0.13);
+  --color-accent: #1f5fa8;
+  --color-accent-ink: #f8f9f7;
+  --color-accent-soft: #dfe9f4;
+  --color-science: #a94f16;
+  --color-notice: #f6e6cd;
 
-  --color-out: #7ed3de;
-  --color-ret: #ece6da;
+  --color-out: #1f5fa8;
+  --color-ret: #1a2233;
 
-  --color-ok: #8cc79f;
-  --color-bad: #ea8273;
-  --color-warn: #e3bb5c;
+  --color-ok: #1b7148;
+  --color-bad: #ad2b20;
+  --color-warn: #7a5200;
 
-  --color-night: #1c1d24;
-  --color-dawn: #b56a45;
-  --color-day: #d9c6a3;
+  --color-night: #161c33;
+  --color-dawn: #7eabc9;
+  --color-day: #dfb27c;
+  --color-sand: #cdb08b;
 
-  --radius-ctl: 8px;
-  --radius-card: 8px;
-  --radius-panel: 12px;
+  --radius-ctl: 9px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-map: 18px;
 
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-float: 0 1px 2px rgb(26 34 51 / 0.18);
+  --shadow-pop: 0 12px 40px rgb(26 34 51 / 0.2), 0 1px 3px rgb(26 34 51 / 0.16);
+
+  --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 @layer base {
@@ -60,7 +64,7 @@
     font-size: 14px;
     line-height: 20px;
     -webkit-font-smoothing: antialiased;
-    font-feature-settings: 'tnum' 1;
+    font-variant-numeric: tabular-nums;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -77,17 +81,16 @@
     cursor: not-allowed;
   }
   ::selection {
-    background: rgb(220 143 85 / 0.35);
+    background: rgb(31 95 168 / 0.24);
   }
   /* Thin, quiet scrollbars inside panels. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(236 233 226 / 0.16) transparent;
+    scrollbar-color: rgb(26 34 51 / 0.24) transparent;
   }
 }
 
 @utility num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -168,7 +171,6 @@
   border: 1px solid var(--color-line-strong);
   border-bottom-width: 2px;
   border-radius: 4px;
-  font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1;
   color: var(--color-fg-2);
@@ -188,7 +190,7 @@
 .hatch {
   background-image: repeating-linear-gradient(
     135deg,
-    rgb(236 233 226 / 0.34) 0 2px,
+    rgb(26 34 51 / 0.5) 0 2px,
     transparent 2px 6px
   );
 }
@@ -207,11 +209,11 @@
   image-rendering: pixelated;
 }
 .leaflet-tooltip {
-  background: var(--color-raised);
+  background: var(--color-surface);
   color: var(--color-fg);
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-  box-shadow: none;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: var(--shadow-float);
   font-size: 12px;
   line-height: 16px;
   padding: 4px 8px;
@@ -223,7 +225,6 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
   box-shadow: 0 0 0 2px var(--color-bg);

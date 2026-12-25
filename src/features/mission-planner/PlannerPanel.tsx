@@ -146,7 +146,7 @@ export function PlannerPanel() {
             value={config.name}
             maxLength={48}
             onChange={(e) => m.setName(e.target.value)}
-            className="tap h-9 w-full rounded-ctl border border-line-strong bg-bg px-2.5 text-[13px] outline-none focus:border-fg-2"
+            className="tap h-9 w-full rounded-ctl border border-edge bg-surface px-2.5 text-[13px] outline-none focus:border-accent"
           />
           <div className="mt-3">
             <p className="mb-2 text-xs font-medium text-fg-2">Route preference</p>

@@ -216,7 +216,7 @@ export function Workspace({ view }: { view: MapView }) {
       <SidePanel side="right" layout={layout} def={defs.right} open={open.right} panelRef={rightPanel} onClose={() => closeOverlay('right')} />
 
       {narrow && sheet && (
-        <div className="anim-fade absolute inset-0 z-30 bg-black/45" aria-hidden onClick={() => closeOverlay(sheet)} />
+        <div className="anim-fade absolute inset-0 z-30 bg-night/40" aria-hidden onClick={() => closeOverlay(sheet)} />
       )}
     </div>
   )
@@ -228,8 +228,8 @@ const PANEL_LAYOUT: Record<Layout, Record<PanelSide, string>> = {
     right: 'relative z-30 m-3 shrink-0 rounded-panel border border-line bg-surface panel-in-right',
   },
   drawer: {
-    left: 'absolute top-0 bottom-0 left-0 z-40 w-[min(380px,calc(100%-48px))] border-r border-line-strong bg-surface shadow-2xl shadow-black/50 panel-in-left',
-    right: 'absolute top-0 right-0 bottom-0 z-40 w-[min(380px,calc(100%-48px))] border-l border-line-strong bg-surface shadow-2xl shadow-black/50 panel-in-right',
+    left: 'absolute top-0 bottom-0 left-0 z-40 w-[min(380px,calc(100%-48px))] border-r border-line-strong bg-surface shadow-pop panel-in-left',
+    right: 'absolute top-0 right-0 bottom-0 z-40 w-[min(380px,calc(100%-48px))] border-l border-line-strong bg-surface shadow-pop panel-in-right',
   },
   sheet: {
     left: 'sheet absolute inset-x-0 bottom-0 z-40 rounded-t-panel border-t border-line-strong bg-surface panel-in-up',

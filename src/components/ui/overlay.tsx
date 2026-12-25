@@ -14,7 +14,7 @@ interface OverlayProps {
   fallbackFocus?: () => HTMLElement | null
 }
 
-const scrim = 'fixed inset-0 z-[1100] bg-black/55 anim-fade'
+const scrim = 'fixed inset-0 z-[1100] bg-night/40 anim-fade'
 
 /** Controlled overlays have external openers rather than Radix Trigger elements. */
 function useFocusReturn(open: boolean, fallbackFocus?: () => HTMLElement | null) {
@@ -39,7 +39,7 @@ function Header({ title, description }: { title: string; description?: string })
   return (
     <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
       <div className="min-w-0">
-        <RadixDialog.Title className="text-base font-medium">{title}</RadixDialog.Title>
+        <RadixDialog.Title className="text-lg leading-6 font-semibold tracking-tight">{title}</RadixDialog.Title>
         {description ? (
           <RadixDialog.Description className="mt-1 text-[13px] text-fg-2">{description}</RadixDialog.Description>
         ) : (
@@ -69,7 +69,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
         <RadixDialog.Content
           {...focusReturn}
           className={cn(
-            'anim-rise fixed top-1/2 left-1/2 z-[1101] flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-panel border border-line-strong bg-surface',
+            'anim-rise fixed top-1/2 left-1/2 z-[1101] flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-panel bg-surface shadow-pop',
             className,
           )}
         >
@@ -108,7 +108,7 @@ export function Popover({
           collisionPadding={12}
           aria-label={label}
           className={cn(
-            'anim-rise z-[1150] w-[min(360px,calc(100vw-24px))] rounded-panel border border-line-strong bg-surface shadow-[0_16px_48px_rgb(0_0_0/0.45)] outline-none',
+            'anim-rise z-[1150] w-[min(360px,calc(100vw-24px))] rounded-panel bg-surface shadow-pop outline-none',
             className,
           )}
         >
@@ -131,8 +131,8 @@ export function Sheet({ side = 'right', bare, ...props }: OverlayProps & { side?
         <RadixDialog.Content
           {...focusReturn}
           className={cn(
-            'fixed top-0 bottom-0 z-[1101] flex w-[min(400px,calc(100vw-40px))] flex-col border-line-strong bg-surface',
-            side === 'right' ? 'right-0 border-l [animation:slide-right_220ms_var(--ease-out)_both]' : 'left-0 border-r [animation:slide-left_220ms_var(--ease-out)_both]',
+            'fixed top-0 bottom-0 z-[1101] flex w-[min(400px,calc(100vw-40px))] flex-col bg-surface shadow-pop',
+            side === 'right' ? 'right-0 [animation:slide-right_220ms_var(--ease-out)_both]' : 'left-0 [animation:slide-left_220ms_var(--ease-out)_both]',
             props.className,
           )}
         >
@@ -167,7 +167,7 @@ export function Tooltip({ label, children, side = 'top' }: { label: string; chil
         <RadixTooltip.Content
           side={side}
           sideOffset={6}
-          className="anim-fade z-[1200] max-w-64 rounded-md border border-line-strong bg-raised px-2 py-1 text-xs text-fg"
+          className="anim-fade z-[1200] max-w-64 rounded-[8px] bg-fg px-2.5 py-1.5 text-xs text-surface"
         >
           {label}
         </RadixTooltip.Content>

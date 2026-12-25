@@ -284,11 +284,11 @@ export function CoordinateBar({ className, quiet }: { className?: string; quiet?
           {sample.geo && (
             <span className="hidden md:inline">
               {formatGeo(sample.geo.lonEast, 'lon')} · {formatGeo(sample.geo.latNorth, 'lat')}
-              {georef === 'nominal-demo' && <span className="font-sans text-fg-3"> nominal</span>}
+              {georef === 'nominal-demo' && <span className="text-fg-3"> nominal</span>}
             </span>
           )}
           {issue ? (
-            <span className="truncate font-sans text-fg">
+            <span className="truncate text-fg">
               {sample.validity === 'slope-unknown'
                 ? `${formatMetres(sample.elevationM, 1)} · slope unknown`
                 : `Unknown: ${issue.split('.')[0]!.toLowerCase()}`}
@@ -454,7 +454,7 @@ export function CoordinateEntryDialog() {
                 onChange={(e) => set(e.target.value)}
                 aria-invalid={error ? true : undefined}
                 aria-describedby="coord-help"
-                className="num tap mt-1 h-9 w-full rounded-ctl border border-line-strong bg-bg px-2.5 text-[13px] text-fg outline-none focus:border-fg-2"
+                className="num tap mt-1 h-9 w-full rounded-ctl border border-edge bg-surface px-2.5 text-[13px] text-fg outline-none focus:border-accent focus:shadow-[0_0_0_1px_var(--color-accent)]"
               />
             </label>
           ))}

@@ -1,15 +1,16 @@
 import { useMemo } from 'react'
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { RoundTripRoute, TerrainRaster } from '@/services'
+import { PALETTE } from '@/theme/palette'
 import { formatDistance } from '@/utils/format'
 
-const AXIS = { fontSize: 12, fill: '#8a8882', fontFamily: 'IBM Plex Mono, monospace' }
-const GRID = 'rgb(236 233 226 / 0.08)'
+const AXIS = { fontSize: 12, fill: PALETTE.ink3 }
+const GRID = PALETTE.line
 const tooltipStyle = {
-  contentStyle: { background: '#212120', border: '1px solid rgb(236 233 226 / 0.18)', borderRadius: 8, fontSize: 12, padding: '6px 10px' },
-  labelStyle: { color: '#aba9a3', marginBottom: 2 },
-  itemStyle: { color: '#ecebe7', padding: 0 },
-  cursor: { stroke: 'rgb(236 233 226 / 0.3)' },
+  contentStyle: { background: PALETTE.panel, border: `1px solid ${PALETTE.line}`, borderRadius: 10, fontSize: 12, padding: '6px 10px' },
+  labelStyle: { color: PALETTE.ink2, marginBottom: 2 },
+  itemStyle: { color: PALETTE.ink, padding: 0 },
+  cursor: { stroke: PALETTE.edge },
 }
 
 /**
@@ -62,11 +63,11 @@ export function ElevationProfile({ route, maxSlopeDeg, height = 260 }: { route: 
                 name === 'out' ? 'Outbound elevation' : name === 'back' ? 'Return elevation' : 'Slope',
               ]}
             />
-            <ReferenceLine yAxisId="s" y={maxSlopeDeg} stroke="#ea8273" strokeDasharray="4 4" label={{ value: `Slope limit ${maxSlopeDeg}°`, position: 'insideTopRight', fill: '#ea8273', fontSize: 12 }} />
-            <ReferenceLine yAxisId="z" x={turnM} stroke="rgb(236 233 226 / 0.3)" label={{ value: 'Destination', position: 'insideTopLeft', fill: '#aba9a3', fontSize: 12 }} />
-            <Line yAxisId="s" dataKey="slope" stroke="#8a8882" strokeWidth={1} dot={false} isAnimationActive={false} />
-            <Area yAxisId="z" dataKey="out" stroke="#7ed3de" strokeWidth={2} fill="#7ed3de" fillOpacity={0.1} dot={false} isAnimationActive={false} connectNulls={false} />
-            <Area yAxisId="z" dataKey="back" stroke="#ece6da" strokeWidth={2} strokeDasharray="6 5" fill="#ece6da" fillOpacity={0.06} dot={false} isAnimationActive={false} connectNulls={false} />
+            <ReferenceLine yAxisId="s" y={maxSlopeDeg} stroke={PALETTE.bad} strokeDasharray="4 4" label={{ value: `Slope limit ${maxSlopeDeg}°`, position: 'insideTopRight', fill: PALETTE.bad, fontSize: 12 }} />
+            <ReferenceLine yAxisId="z" x={turnM} stroke={PALETTE.edge} label={{ value: 'Destination', position: 'insideTopLeft', fill: PALETTE.ink2, fontSize: 12 }} />
+            <Line yAxisId="s" dataKey="slope" stroke={PALETTE.edge} strokeWidth={1} dot={false} isAnimationActive={false} />
+            <Area yAxisId="z" dataKey="out" stroke={PALETTE.dusk} strokeWidth={2} fill={PALETTE.dusk} fillOpacity={0.1} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area yAxisId="z" dataKey="back" stroke={PALETTE.ink} strokeWidth={2} strokeDasharray="6 5" fill={PALETTE.ink} fillOpacity={0.06} dot={false} isAnimationActive={false} connectNulls={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -120,10 +121,10 @@ export function TerrainHistogram({ raster, kind, limitDeg }: { raster: TerrainRa
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey="from" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval={kind === 'slope' ? 1 : 'preserveStartEnd'} unit={kind === 'slope' ? '°' : ''} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} width={36} unit="%" tickCount={4} />
-          <Tooltip {...tooltipStyle} cursor={{ fill: 'rgb(236 233 226 / 0.06)' }} labelFormatter={(_, p) => p[0]?.payload?.label ?? ''} formatter={(v) => [`${Number(v).toFixed(1)}% of cells`, '']} separator="" />
-          <Bar dataKey="share" fill="#aba9a3" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+          <Tooltip {...tooltipStyle} cursor={{ fill: PALETTE.well }} labelFormatter={(_, p) => p[0]?.payload?.label ?? ''} formatter={(v) => [`${Number(v).toFixed(1)}% of cells`, '']} separator="" />
+          <Bar dataKey="share" fill={PALETTE.dusk} radius={[2, 2, 0, 0]} isAnimationActive={false} />
           {kind === 'slope' && limitDeg !== undefined && limitDeg <= 20 && (
-            <ReferenceLine x={Math.floor(limitDeg / 2) * 2} stroke="#ea8273" strokeDasharray="4 4" label={{ value: 'Limit', position: 'insideTopRight', fill: '#ea8273', fontSize: 12 }} />
+            <ReferenceLine x={Math.floor(limitDeg / 2) * 2} stroke={PALETTE.bad} strokeDasharray="4 4" label={{ value: 'Limit', position: 'insideTopRight', fill: PALETTE.bad, fontSize: 12 }} />
           )}
         </BarChart>
       </ResponsiveContainer>

@@ -145,7 +145,7 @@ function InspectCoordinates() {
           <label key={label} className="min-w-0 flex-1 text-xs text-fg-2">
             {label}
             <input
-              className="num tap mt-1 h-9 w-full rounded-ctl border border-line-strong bg-bg px-2.5 text-[13px] text-fg outline-none focus:border-fg-2"
+              className="num tap mt-1 h-9 w-full rounded-ctl border border-edge bg-surface px-2.5 text-[13px] text-fg outline-none focus:border-accent focus:shadow-[0_0_0_1px_var(--color-accent)]"
               aria-label={`Inspect ${label}`}
               inputMode="decimal"
               value={value}
@@ -180,7 +180,7 @@ export function SurfaceKey({ className }: { className?: string }) {
         <div className="h-1.5 rounded-full" style={{ background: `linear-gradient(to right, ${ELEVATION_RAMP.map(rgb).join(', ')})` }} aria-hidden />
         <p className="num mt-1.5 flex justify-between gap-2">
           <span>{formatMetres(range?.[0] ?? null, 0)}</span>
-          <span className="font-sans text-fg-3">Elevation · Mars areoid</span>
+          <span className="text-fg-3">Elevation · Mars areoid</span>
           <span>{formatMetres(range?.[1] ?? null, 0)}</span>
         </p>
       </div>

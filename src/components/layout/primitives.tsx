@@ -44,7 +44,7 @@ export function StatusAlert({
   return (
     <div
       role={live ? (tone === 'bad' ? 'alert' : 'status') : undefined}
-      className={cn('flex gap-3 rounded-card border border-line bg-raised p-3', className)}
+      className={cn('flex gap-3 rounded-card p-3.5', tone === 'warn' ? 'bg-notice' : tone === 'bad' ? 'bg-bad/8' : 'bg-surface', className)}
     >
       <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-hidden />
       <div className="min-w-0 flex-1">
@@ -79,10 +79,10 @@ export function Panel({ children, className, label }: { children: ReactNode; cla
 
 export function PanelHeader({ title, meta, actions }: { title: string; meta?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-line bg-raised/50 px-5 py-5">
+    <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-1">
       <div className="min-w-0">
-        <h2 className="text-lg leading-6 font-semibold tracking-tight">{title}</h2>
-        {meta && <div className="mt-1 text-xs leading-5 text-fg-2">{meta}</div>}
+        <h2 className="text-xl leading-[26px] font-semibold tracking-[-0.015em]">{title}</h2>
+        {meta && <div className="mt-0.5 text-[13px] leading-5 text-fg-2">{meta}</div>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
     </header>
@@ -113,7 +113,7 @@ export function Section({
   )
 }
 
-/** Label over a figure. The figure is mono and tabular so columns of numbers line up. */
+/** Label over a figure. Figures are tabular so columns of numbers line up. */
 export function Stat({
   label,
   value,
@@ -127,11 +127,11 @@ export function Stat({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs leading-5 text-fg-2">{label}</dt>
+      <dt className="text-[13px] leading-5 text-fg-2">{label}</dt>
       <dd
         className={cn(
           'num mt-1 break-words',
-          emphasis ? 'text-[30px] leading-10 tracking-tight text-fg' : 'text-lg leading-7 text-fg',
+          emphasis ? 'text-[46px] leading-[52px] font-light tracking-[-0.035em] text-fg' : 'text-[19px] leading-[26px] font-medium tracking-[-0.01em] text-fg',
         )}
       >
         {value}
@@ -153,7 +153,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-start gap-2 rounded-card bg-bg p-4">
+    <div className="flex flex-col items-start gap-2 rounded-card bg-surface p-4">
       <Icon className="size-4 text-fg-3" aria-hidden />
       <p className="text-[13px] font-medium">{title}</p>
       {children && <p className="text-[13px] text-fg-2">{children}</p>}

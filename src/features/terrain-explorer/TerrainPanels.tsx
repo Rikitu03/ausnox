@@ -255,7 +255,7 @@ export function TerrainInspectorPanel() {
                 {inspected.geo && (
                   <p className="num mt-0.5 text-xs text-fg-3">
                     {formatGeo(inspected.geo.lonEast, 'lon')} · {formatGeo(inspected.geo.latNorth, 'lat')}{' '}
-                    <span className="font-sans">
+                    <span>
                       {manifest?.georeference.kind === 'verified'
                         ? 'planetocentric, Mars 2000'
                         : 'nominal, not a verified transform'}
