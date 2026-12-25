@@ -56,7 +56,7 @@ export default function Mars3DViewer() {
       <p id="three-instructions" className="sr-only">Drag to orbit; right drag or two fingers to pan; scroll or pinch to zoom. Focus the canvas for arrow-key panning, plus or minus to zoom and R to fit. Open Camera and inspect for equivalent buttons and coordinate entry.</p>
       <div ref={host} className={`absolute inset-0 overflow-hidden${unavailable ? ' invisible' : ''}`} aria-hidden={!!unavailable} />
       <div
-        className={`pointer-events-none absolute top-[118px] right-3.5 z-10 sm:top-[66px] flex flex-col items-center rounded-card bg-surface px-2.5 py-1.5 shadow-float whitespace-nowrap text-xs leading-4 text-fg-2${unavailable ? ' invisible' : ''}`}
+        className={`pointer-events-none absolute right-3.5 bottom-9 z-10 sm:top-[66px] sm:bottom-auto flex flex-col items-center rounded-card bg-surface px-2.5 py-1.5 shadow-float whitespace-nowrap text-xs leading-4 text-fg-2${unavailable ? ' invisible' : ''}`}
         aria-label="North orientation. World X east, Z south, Y elevation."
       >
         <span ref={compass} className="inline-block origin-center text-sm text-fg" aria-hidden>↑ N</span>

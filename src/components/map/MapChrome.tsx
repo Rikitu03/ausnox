@@ -344,6 +344,14 @@ export function CoordinateEntryDialog() {
   const [a, setA] = useState('')
   const [b, setB] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [shown, setShown] = useState(target)
+  // Each opening starts empty, so numbers typed for one point never run into the next.
+  if (shown !== target) {
+    setShown(target)
+    setA('')
+    setB('')
+    setError(null)
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()

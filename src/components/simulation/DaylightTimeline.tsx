@@ -115,7 +115,7 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
         {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
           <span
             key={h}
-            className={cn('absolute', h === 24 ? '-translate-x-full' : h > 0 && '-translate-x-1/2', h % 6 !== 0 && (large ? 'max-sm:hidden' : 'max-xl:hidden'))}
+            className={cn('absolute', h === 24 ? '-translate-x-full' : h > 0 && '-translate-x-1/2', h % 6 !== 0 && (large ? 'max-sm:hidden' : 'max-xl:hidden'), !large && h % 12 !== 0 && 'max-sm:hidden')}
             style={{ left: percent(h / 24) }}
           >
             {String(h).padStart(2, '0')}:00

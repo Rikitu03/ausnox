@@ -161,7 +161,8 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0s !important;
-    transition-duration: 0.01ms !important;
+    /* Exactly zero: any longer, and inherited visibility reaches nested controls one frame per level. */
+    transition-duration: 0s !important;
     transition-delay: 0s !important;
   }
 }
