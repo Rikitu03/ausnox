@@ -106,7 +106,7 @@ test('focus map in 2D and 3D: full workspace, camera kept, exact layout restored
   expect(c.width).toBeGreaterThan(page.viewportSize()!.width - 2)
   const aspect = await canvas.evaluate((n) => (n as HTMLCanvasElement).width / (n as HTMLCanvasElement).height)
   expect(aspect).toBeCloseTo(c.width / c.height, 1)
-  await page.getByRole('button', { name: 'Camera & inspect' }).click()
+  await page.getByRole('button', { name: 'Camera and inspect' }).click()
   await page.getByRole('button', { name: 'Focus route', exact: true }).click()
   await page.keyboard.press('Escape') // closes the popover, not focus mode
   await expect(page.getByRole('button', { name: 'Exit focus map' })).toBeVisible()
@@ -174,7 +174,7 @@ test('tablet drawers and phone sheets: one at a time, Escape closes, map interac
   // The map takes clicks again: selecting a cell shows it lower-right.
   const m = await box(page.locator('.leaflet-container'))
   await page.mouse.click(m.x + m.width / 2, m.y + m.height * 0.4)
-  await expect(page.getByText(/^(Measured|Demo) terrain · /)).toBeVisible()
+  await expect(page.getByText(/^(Measured|Demo) terrain, /)).toBeVisible()
   await page.getByRole('button', { name: '3D terrain view', exact: true }).click()
   await expect(page.locator('canvas[aria-label^="3D Jezero"]')).toHaveAttribute('data-triangles', '80000')
   await settle(page)

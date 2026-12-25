@@ -41,7 +41,7 @@ export function SurfaceTools({ className, style }: { className?: string; style?:
   const setScale = useUiStore((s) => s.setVerticalScale)
   return (
     <div className={cn(float, 'flex items-center gap-1 p-1', className)} style={style} role="group" aria-label="Surface and scale">
-      <label className="flex min-w-0 items-center gap-2 pl-2 text-xs text-fg-3">
+      <label className="flex min-w-0 items-center gap-2 pl-2 text-xs text-fg-2">
         <span className="hidden md:inline">Surface</span>
         <Select aria-label="3D surface" className="h-8 w-32 bg-surface md:w-36" value={activeSurface(overlays)} onChange={(e) => setSurface(e.target.value as SurfaceStyle)}>
           {(Object.entries(SURFACE_LABELS) as [SurfaceStyle, string][]).map(([value, label]) => (
@@ -58,7 +58,7 @@ export function SurfaceTools({ className, style }: { className?: string; style?:
         <span className="hidden md:inline">Scale</span>
         <Select
           aria-label="Vertical scale"
-          className="h-8 w-[88px] bg-surface"
+          className="h-8 w-[108px] bg-surface"
           value={scale}
           onChange={(e) => setScale(Number(e.target.value) as VerticalScale)}
         >
@@ -81,9 +81,9 @@ export function CameraMenu({ compact }: { compact: boolean }) {
     <Popover.Root>
       <Tooltip label="Camera presets and coordinate inspection" side="bottom">
         <Popover.Trigger asChild>
-          <Button aria-label={compact ? 'Camera & inspect' : undefined} size={compact ? 'icon' : 'md'} className="border-transparent bg-surface shadow-float">
+          <Button aria-label={compact ? 'Camera and inspect' : undefined} size={compact ? 'icon' : 'md'} className="border-transparent bg-surface shadow-float">
             <Video aria-hidden />
-            {!compact && 'Camera & inspect'}
+            {!compact && 'Camera and inspect'}
           </Button>
         </Popover.Trigger>
       </Tooltip>
@@ -93,16 +93,16 @@ export function CameraMenu({ compact }: { compact: boolean }) {
           align="end"
           sideOffset={8}
           collisionPadding={12}
-          className="anim-fade z-[1000] max-h-[min(560px,calc(100dvh-140px))] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-panel border border-line-strong bg-surface p-3"
+          className="anim-fade z-[1000] max-h-[min(560px,calc(100dvh-140px))] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-panel bg-surface p-4 shadow-pop"
         >
-          <p className="mb-2 text-xs text-fg-3">View</p>
+          <p className="mb-2 text-sm font-semibold">View</p>
           <div className="grid grid-cols-2 gap-2" role="group" aria-label="3D camera controls">
             <Button size="sm" onClick={() => act((c) => c.fitTerrain())}>Reset camera</Button>
             <Button size="sm" disabled={route?.status !== 'ok'} onClick={() => act((c) => c.focusRoute())}>Focus route</Button>
             <Button size="sm" disabled={!config.habitat} onClick={() => act((c) => c.focusPoint(config.habitat!.position))}>Focus habitat</Button>
             <Button size="sm" disabled={!config.destination} onClick={() => act((c) => c.focusPoint(config.destination!.position))}>Focus destination</Button>
           </div>
-          <p className="mt-4 mb-2 text-xs text-fg-3">Orbit</p>
+          <p className="mt-4 mb-2 text-sm font-semibold">Orbit</p>
           <div className="grid grid-cols-2 gap-2" role="group" aria-label="3D orbit controls">
             <Button size="sm" onClick={() => act((c) => c.rotate(-Math.PI / 8, 0))}>Orbit left</Button>
             <Button size="sm" onClick={() => act((c) => c.rotate(Math.PI / 8, 0))}>Orbit right</Button>
@@ -168,7 +168,7 @@ function InspectCoordinates() {
 
 const rgb = (c: readonly number[]) => `rgb(${c[0]} ${c[1]} ${c[2]})`
 
-/** Always-visible key to the 3D surface colours. Relief needs none; its notes live in the legend. */
+/** Key to the 3D surface colours, always on the map except on a phone, where the legend holds it. Relief needs none; its notes live in the legend. */
 export function SurfaceKey({ className }: { className?: string }) {
   const overlays = useUiStore((s) => s.overlays)
   const range = useDataStore((s) => s.manifest?.elevationRangeM)
@@ -180,7 +180,7 @@ export function SurfaceKey({ className }: { className?: string }) {
         <div className="h-1.5 rounded-full" style={{ background: `linear-gradient(to right, ${ELEVATION_RAMP.map(rgb).join(', ')})` }} aria-hidden />
         <p className="num mt-1.5 flex justify-between gap-2">
           <span>{formatMetres(range?.[0] ?? null, 0)}</span>
-          <span className="text-fg-3">Elevation · Mars areoid</span>
+          <span className="text-fg-3">Elevation, Mars areoid</span>
           <span>{formatMetres(range?.[1] ?? null, 0)}</span>
         </p>
       </div>
@@ -216,12 +216,15 @@ export function ThreeLegendNotes() {
   return (
     <div className="space-y-2 text-xs text-fg-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] text-fg">3D terrain · {SURFACE_LABELS[style].toLowerCase()}</span>
+        <span className="text-[13px] text-fg">3D terrain, {SURFACE_LABELS[style].toLowerCase()}</span>
         <SourceBadge id="usgs-hirise-dtm" />
       </div>
+      {/* On a phone the colour key would cover the terrain, so it lives here instead of on the map. */}
+      <SurfaceKey className="w-full px-0 shadow-none sm:hidden" />
       {style === 'relief' && <p>DEM-derived relief with 10 m contours. Lighting is illustrative; this is not a NASA photograph</p>}
       {style === 'slope' && <p>Slope classes come from the source DEM and do not change with vertical scale</p>}
-      <p>The white sphere is the simulated astronaut. Markers are symbols. Routes stay visible through relief and follow the full DEM</p>
+      <p>The blue arrow is the simulated astronaut. Markers are symbols. Routes stay visible through relief and follow the full DEM</p>
+      <p>Sky colour is decorative. It does not show the simulated time of day</p>
       <p>USGS / MRO HiRISE. The display mesh is reduced; science uses full resolution. No imagery is draped. Overlay registration is uncertain by about 3 m (X2b)</p>
     </div>
   )

@@ -52,11 +52,11 @@ export default function Mars3DViewer() {
 
   const unavailable = error || (!manifest || !raster ? 'The verified terrain is unavailable. Retry terrain loading from the 2D map.' : '')
   return (
-    <section aria-label="3D Jezero explorer" className="absolute inset-0 bg-[#171716]">
+    <section aria-label="3D Jezero explorer" className="absolute inset-0 bg-sand">
       <p id="three-instructions" className="sr-only">Drag to orbit; right drag or two fingers to pan; scroll or pinch to zoom. Focus the canvas for arrow-key panning, plus or minus to zoom and R to fit. Open Camera and inspect for equivalent buttons and coordinate entry.</p>
       <div ref={host} className={`absolute inset-0 overflow-hidden${unavailable ? ' invisible' : ''}`} aria-hidden={!!unavailable} />
       <div
-        className={`pointer-events-none absolute top-[108px] right-3 z-10 md:top-15 flex flex-col items-center rounded-card border border-line bg-surface/90 px-2.5 py-1.5 whitespace-nowrap text-[11px] leading-4 text-fg-2${unavailable ? ' invisible' : ''}`}
+        className={`pointer-events-none absolute top-[118px] right-3.5 z-10 sm:top-[66px] flex flex-col items-center rounded-card bg-surface px-2.5 py-1.5 shadow-float whitespace-nowrap text-xs leading-4 text-fg-2${unavailable ? ' invisible' : ''}`}
         aria-label="North orientation. World X east, Z south, Y elevation."
       >
         <span ref={compass} className="inline-block origin-center text-sm text-fg" aria-hidden>↑ N</span>
@@ -65,9 +65,9 @@ export default function Mars3DViewer() {
       {unavailable && (
         <div className="absolute inset-0 grid place-items-center bg-surface p-4">
           <div role="alert" className="max-w-sm space-y-3 text-[13px]">
-            <h2 className="font-medium">3D terrain unavailable</h2>
+            <h2 className="text-base font-semibold">3D terrain unavailable</h2>
             <p className="text-fg-2">{unavailable}</p>
-            <Button onClick={() => useUiStore.getState().setMapMode('2d')}>Return to 2D Map</Button>
+            <Button onClick={() => useUiStore.getState().setMapMode('2d')}>Return to 2D map</Button>
           </div>
         </div>
       )}

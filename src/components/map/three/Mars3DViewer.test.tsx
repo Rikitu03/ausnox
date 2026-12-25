@@ -73,7 +73,7 @@ describe('shared 2D/3D controls', () => {
     const mission = useMissionStore.getState()
     const rendered = render(<TooltipProvider><Mars3DViewer /></TooltipProvider>)
     expect(await screen.findByRole('alert')).toHaveTextContent('WebGL unavailable')
-    await user.click(screen.getByRole('button', { name: 'Return to 2D Map' }))
+    await user.click(screen.getByRole('button', { name: 'Return to 2D map' }))
     expect(useUiStore.getState().mapMode).toBe('2d')
     expect(useMissionStore.getState()).toBe(mission)
     // The viewer stays mounted through 2D; reopening 3D retries the scene instead of keeping the failure.

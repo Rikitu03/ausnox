@@ -163,7 +163,7 @@ export function MapLegend({ className }: { className?: string }) {
               Science stop
             </li>
             <li className="flex items-center gap-2">
-              <span className="size-2.5 rotate-45 rounded-[2px] border-[1.5px] border-fg-2" aria-hidden />
+              <span className="size-2.5 rotate-45 rounded-[2px] border-[1.5px] border-science" aria-hidden />
               Waypoint
             </li>
           </ul>

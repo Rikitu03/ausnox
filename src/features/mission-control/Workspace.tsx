@@ -105,7 +105,12 @@ export function Workspace({ view }: { view: MapView }) {
             <MarsMap showWalker padding={padding} />
           </div>
           {threeMounted && (
-            <div className={is3d ? 'absolute inset-0 z-0' : 'hidden'} aria-hidden={!is3d}>
+            <div
+              className={is3d ? 'absolute inset-0 z-0' : 'hidden'}
+              // The camera centres on its canvas, so the canvas stops where the sheet starts.
+              style={sheeted ? { bottom: `calc(${detentHeight(detent === 'full' ? 'half' : detent, deciding)} - 20px)` } : undefined}
+              aria-hidden={!is3d}
+            >
               <TerrainView />
             </div>
           )}
@@ -133,7 +138,7 @@ export function Workspace({ view }: { view: MapView }) {
             </div>
           </div>
 
-          <div className="absolute top-3.5 right-3.5 z-20 flex gap-2">
+          <div className="absolute top-3.5 right-3.5 z-20 flex gap-2 max-sm:flex-col-reverse">
             {is3d && <CameraMenu compact={!wide} />}
             <FocusMapButton compact={!roomy} />
           </div>
@@ -149,7 +154,7 @@ export function Workspace({ view }: { view: MapView }) {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="pointer-events-auto flex min-w-0 flex-wrap items-end gap-2">
                 <MapLegend />
-                {is3d && <SurfaceKey />}
+                {is3d && <SurfaceKey className="max-sm:hidden" />}
                 <DemoMapTag />
                 {!is3d && <RegistrationTag />}
               </div>
