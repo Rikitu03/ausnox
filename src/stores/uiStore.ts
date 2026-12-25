@@ -122,7 +122,8 @@ interface UiState {
   /** Loads the sample mission; a destination that fails the placement check opens the confirm-to-snap prompt. */
   loadSample(): void
   openCoordinateEntry(target: PlacementTarget | null): void
-  inspect(point: GridCoord | null): void
+  /** Reads a cell. In Terrain this turns the panel to Surface, unless the caller asks to stay on its tab. */
+  inspect(point: GridCoord | null, stay?: boolean): void
   setBasemap(id: string): void
   toggleOverlay(id: string, on?: boolean): void
   toggleFeature(key: keyof UiState['features']): void
@@ -253,7 +254,13 @@ export const useUiStore = create<UiState>((set, get) => ({
     } else reveal(set)
   },
   openCoordinateEntry: (target) => set({ coordinateEntry: target, placementIssue: null}),
-  inspect: (point) => set({ inspected: point ? services.terrain.sample(point) : null }),
+  inspect: (point, stay) =>
+    set((s) => ({
+      inspected: point ? services.terrain.sample(point) : null,
+      ...(point && !stay && s.view === 'terrain'
+        ? { dock: { ...s.dock, terrain: { ...s.dock.terrain, tab: 'second' as const } }, detent: s.detent === 'peek' ? ('half' as const) : s.detent }
+        : {}),
+    })),
   setBasemap: (basemapId) => set({ basemapId }),
   toggleOverlay: (id, on) => set((s) => ({ overlays: { ...s.overlays, [id]: on ?? !s.overlays[id] } })),
   toggleFeature: (key) => set((s) => ({ features: { ...s.features, [key]: !s.features[key] } })),

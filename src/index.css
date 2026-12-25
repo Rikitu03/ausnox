@@ -276,18 +276,64 @@
 .three-marker:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* Entity summaries and supporting disclosures have distinct reading levels. */
-.location-card { background: var(--color-bg); border: 1px solid var(--color-line); border-radius: var(--radius-card); padding: 14px; }
-.destination-card { border-top: 2px solid var(--color-accent); }
-.location-card > .flex > .min-w-0 { flex: 1; }
-.location-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.location-metrics dt { color: var(--color-fg-2); font-size: 12px; }
-.location-metrics dd { font-size: 15px; font-weight: 500; margin-top: 3px; font-variant-numeric: tabular-nums; }
-.mission-verdict { display: flex; align-items: flex-start; gap: 12px; }
-.mission-verdict > svg { margin-top: 3px; }
-.route-leg { padding: 12px; background: var(--color-bg); border-radius: var(--radius-card); }
-.target-choice { width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-bg); transition: border-color 150ms; }
-.target-choice:hover { border-color: var(--color-line-strong); }
-.target-choice[aria-pressed=true] { border-color: var(--color-accent); }
+/* Terrain: a target is a row with the same diamond the map uses. */
+.target-choice {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  text-align: left;
+}
+.target-choice:hover .text-accent { text-decoration: underline; text-underline-offset: 3px; }
+.target-mark {
+  width: 13px;
+  height: 13px;
+  margin: 4px 0 0 2px;
+  border: 2px solid var(--color-science);
+  border-radius: 3px;
+  background: var(--color-surface);
+  transform: rotate(45deg);
+  transition: background 200ms;
+}
+.target-choice[aria-pressed='true'] .target-mark { background: var(--color-science); }
+
+/* Simulate: events along one line that fills in as the clock passes them. */
+.event { position: relative; }
+.event:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 26px;
+  bottom: -14px;
+  left: 14px;
+  border-left: 2px solid var(--color-line-strong);
+}
+.event[data-passed]:has(+ .event[data-passed])::before { border-color: var(--color-out); }
+.event-button {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px 9px 8px;
+  border-radius: var(--radius-ctl);
+  text-align: left;
+  font-size: 13px;
+  line-height: 19px;
+  transition: background 150ms;
+}
+.event-button:enabled:hover { background: var(--color-raised); }
+.event-button[aria-current] { background: var(--color-surface); }
+.event-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border: 2px solid var(--color-edge);
+  border-radius: 50%;
+  background: var(--color-bg);
+}
+.event[data-passed] .event-dot { border-color: var(--color-out); background: var(--color-out); }
 .science-details { min-width: 0; }
 .science-details summary { min-height: 36px; }
 .science-details p, .science-details a { overflow-wrap: anywhere; }

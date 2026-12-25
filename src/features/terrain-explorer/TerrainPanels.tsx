@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Crosshair, ExternalLink, LocateFixed, MapPinOff } from 'lucide-react'
 import { TerrainHistogram } from '@/components/charts/Charts'
-import { Details, EmptyState, PanelHeader, Section, Stat, StatusAlert } from '@/components/layout/primitives'
+import { Details, EmptyState, Section, Stat, StatusAlert } from '@/components/layout/primitives'
 import { LayerControls } from '@/components/map/LayerControls'
 import { KindBadge, SourceBadge } from '@/components/provenance/Provenance'
 import { Button } from '@/components/ui/button'
+import type { ScienceWaypoint } from '@/services'
 import { useDataStore } from '@/stores/dataStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -17,27 +18,110 @@ function targetPurpose(title: string, description: string) {
   return description.split(/(?<=[.!?])\s/)[0]
 }
 
-/** Left panel in the Terrain view: layers, then the science waypoints. */
+/** What can be done with a target, and where it comes from. Opens under the target it belongs to. */
+function TargetDetails({ target }: { target: ScienceWaypoint }) {
+  const focusMap = useUiStore((s) => s.focusMap)
+  const inspect = useUiStore((s) => s.inspect)
+  const attemptPlace = useUiStore((s) => s.attemptPlace)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => ref.current?.scrollIntoView?.({ block: 'nearest' }), [])
+  return (
+    <div ref={ref} role="group" aria-label="Selected target details" className="anim-rise pb-3 pl-[30px]">
+      <KindBadge kind={target.labelQuality === 'illustrative' ? 'illustrative' : 'observed'} className="mb-2.5" />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          onClick={() => {
+            focusMap(target.position)
+            // The person is reading this target, so the panel stays here and the map shows the cell.
+            inspect(target.position, true)
+          }}
+        >
+          <LocateFixed />
+          Show on map
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            attemptPlace('destination', target.position, {
+              label: target.title,
+              waypointId: target.id,
+              durationMin: target.suggestedDurationMin,
+            })
+          }
+        >
+          Set destination
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            attemptPlace('stop', target.position, {
+              label: target.title,
+              waypointId: target.id,
+              durationMin: target.suggestedDurationMin,
+            })
+          }
+        >
+          Add stop
+        </Button>
+      </div>
+      <Details title="Scientific details">
+        <p className="mt-1 text-[13px] text-fg-2">{target.description}</p>
+        <p className="num mt-1 text-xs text-fg-3">
+          {target.geo
+            ? `${formatGeo(target.geo.lonEast, 'lon')}, ${formatGeo(target.geo.latNorth, 'lat')}`
+            : `x ${formatGrid(target.position.x)}, y ${formatGrid(target.position.y)}`}
+          {', '}suggested {target.suggestedDurationMin} min (simulated)
+        </p>
+        {target.observation && (target.observation.sol !== null || target.observation.utcDate) && (
+          <p className="mt-0.5 text-xs text-fg-3">
+            Perseverance{target.observation.sol !== null ? ` sol ${target.observation.sol}` : ''}
+            {target.observation.utcDate ? `, ${target.observation.utcDate}` : ''}
+          </p>
+        )}
+        {target.caveats && target.caveats.length > 0 && (
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-fg-3">
+            {target.caveats.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        )}
+        {target.sources && target.sources.length > 0 && (
+          <ul className="mt-1.5 space-y-0.5 text-xs">
+            {target.sources.map((s) => (
+              <li key={s.url + s.label}>
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-fg-2 underline-offset-2 hover:underline"
+                >
+                  {s.label}
+                  <ExternalLink className="size-3" aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <SourceBadge id="science-waypoints" />
+      </Details>
+    </div>
+  )
+}
+
+/** Layers tab in Terrain: map layers, then the science targets. */
 export function LayersPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const waypoints = useDataStore((s) => s.waypoints)
   const waypointsError = useDataStore((s) => s.waypointsError)
-  const focusMap = useUiStore((s) => s.focusMap)
-  const inspect = useUiStore((s) => s.inspect)
-  const attemptPlace = useUiStore((s) => s.attemptPlace)
-  const selected = waypoints.find((w) => w.id === selectedId)
-  const detailRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (selectedId) {
-      detailRef.current?.focus({ preventScroll: true })
-      detailRef.current?.scrollIntoView({ block: 'nearest' })
-    }
-  }, [selectedId])
   return (
     <>
-      <PanelHeader title="Layers and science" meta="Explore the surface. Choose a science target." />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <Section title="Map layers">
+      <h2 className="sr-only">Layers and science</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto pt-3">
+        <Section>
+          <h3 className="sr-only">Map layers</h3>
           <LayerControls />
         </Section>
         <Section title="Science targets" aside={<SourceBadge id="science-waypoints" />}>
@@ -50,122 +134,29 @@ export function LayersPanel() {
               You can still place a destination anywhere with measured terrain
             </EmptyState>
           ) : (
-            <ul className="space-y-2">
-              {waypoints.map((w) => (
-                <li key={w.id}>
-                  <button
-                    type="button"
-                    aria-pressed={w.id === selectedId}
-                    onClick={() => setSelectedId(w.id)}
-                    className="target-choice"
-                  >
-                    <span className="block text-sm font-medium leading-5">{w.title}</span>
-                    <span className="mt-1 block text-xs text-fg-2">
-                      {w.labelQuality === 'illustrative' ? 'Illustrative target' : 'Cited rover location'} ·{' '}
-                      {w.suggestedDurationMin} min activity
-                    </span>
-                    <span className="mt-1 block text-xs leading-5 text-fg-2">
-                      {targetPurpose(w.title, w.description)}
-                    </span>
-                    <span className="mt-1 block text-xs text-accent">
-                      {w.id === selectedId ? 'Selected' : 'View target'}
-                    </span>
-                  </button>
-                </li>
-              ))}
+            <ul className="border-b border-line">
+              {waypoints.map((w) => {
+                const open = w.id === selectedId
+                return (
+                  <li key={w.id} className="border-t border-line">
+                    <button type="button" aria-pressed={open} onClick={() => setSelectedId(open ? null : w.id)} className="target-choice">
+                      <span className="target-mark" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="block leading-5 font-medium">{w.title}</span>
+                        <span className="mt-0.5 block text-[13px] text-fg-2">
+                          {w.labelQuality === 'illustrative' ? 'Illustrative target' : 'Cited rover location'}, {w.suggestedDurationMin} min activity
+                        </span>
+                        <span className="mt-0.5 block text-[13px] leading-5 text-fg-2">{targetPurpose(w.title, w.description)}</span>
+                        <span className="mt-1 block text-[13px] text-accent">{open ? 'Selected' : 'View target'}</span>
+                      </span>
+                    </button>
+                    {open && <TargetDetails target={w} />}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </Section>
-        {selected && (
-          <div ref={detailRef} tabIndex={-1} aria-label="Selected target details">
-            <Section
-              title="Selected target"
-              aside={<KindBadge kind={selected.labelQuality === 'illustrative' ? 'illustrative' : 'observed'} />}
-            >
-              <h4 className="text-base font-semibold leading-6">{selected.title}</h4>
-              <p className="mt-2 text-[13px] leading-5 text-fg-2">{targetPurpose(selected.title, selected.description)}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    focusMap(selected.position)
-                    inspect(selected.position)
-                  }}
-                >
-                  <LocateFixed />
-                  Show on map
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    attemptPlace('destination', selected.position, {
-                      label: selected.title,
-                      waypointId: selected.id,
-                      durationMin: selected.suggestedDurationMin,
-                    })
-                  }
-                >
-                  Set destination
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    attemptPlace('stop', selected.position, {
-                      label: selected.title,
-                      waypointId: selected.id,
-                      durationMin: selected.suggestedDurationMin,
-                    })
-                  }
-                >
-                  Add stop
-                </Button>
-              </div>
-              <Details title="Scientific details">
-                {' '}
-                <p className="mt-1 text-[13px] text-fg-2">{selected.description}</p>
-                <p className="num mt-1 text-xs text-fg-3">
-                  {selected.geo
-                    ? `${formatGeo(selected.geo.lonEast, 'lon')} · ${formatGeo(selected.geo.latNorth, 'lat')}`
-                    : `x ${formatGrid(selected.position.x)} · y ${formatGrid(selected.position.y)}`}
-                  {' · '}suggested {selected.suggestedDurationMin} min (simulated)
-                </p>
-                {selected.observation && (selected.observation.sol !== null || selected.observation.utcDate) && (
-                  <p className="mt-0.5 text-xs text-fg-3">
-                    Perseverance{selected.observation.sol !== null ? ` sol ${selected.observation.sol}` : ''}
-                    {selected.observation.utcDate ? `, ${selected.observation.utcDate}` : ''}
-                  </p>
-                )}
-                {selected.caveats && selected.caveats.length > 0 && (
-                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-fg-3">
-                    {selected.caveats.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                )}
-                {selected.sources && selected.sources.length > 0 && (
-                  <ul className="mt-1.5 space-y-0.5 text-xs">
-                    {selected.sources.map((s) => (
-                      <li key={s.url + s.label}>
-                        <a
-                          href={s.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-fg-2 underline-offset-2 hover:underline"
-                        >
-                          {s.label}
-                          <ExternalLink className="size-3" aria-hidden />
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <SourceBadge id="science-waypoints" />
-              </Details>
-            </Section>
-          </div>
-        )}
         <Section>
           <p className="text-xs leading-5 text-fg-2">
             Observed locations and derived terrain are distinct from simulated mission activity.
@@ -176,7 +167,7 @@ export function LayersPanel() {
   )
 }
 
-/** Right panel in the Terrain view: the selected cell, then the dataset as a whole. */
+/** Surface tab in Terrain: the selected cell, then the dataset as a whole. */
 export function TerrainInspectorPanel() {
   const manifest = useDataStore((s) => s.manifest)
   const raster = useDataStore((s) => s.raster)
@@ -191,8 +182,8 @@ export function TerrainInspectorPanel() {
 
   return (
     <>
-      <PanelHeader title="Terrain" meta={manifest ? 'Jezero Crater · surface analysis' : 'No terrain loaded'} />
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <h2 className="sr-only">{manifest ? 'Jezero Crater surface analysis' : 'No terrain loaded'}</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto pt-3">
         <Section
           title="Selected cell"
           aside={
@@ -209,9 +200,9 @@ export function TerrainInspectorPanel() {
             </EmptyState>
           ) : (
             <div aria-live="polite">
-              <p className="mb-3 text-xs text-fg-2">{inspected.cell ? `Jezero terrain · cell ${inspected.cell.col}, ${inspected.cell.row}` : 'Outside the terrain grid'}</p>
+              <p className="mb-3 text-xs text-fg-2">{inspected.cell ? `Jezero terrain, cell ${inspected.cell.col}, ${inspected.cell.row}` : 'Outside the terrain grid'}</p>
               {issue ? (
-                <div className="mt-3 space-y-2 rounded-card border border-warn/30 bg-bg p-3">
+                <div className="mt-3 space-y-2 rounded-card bg-notice p-3.5">
                   <div className="flex items-start gap-2">
                     <KindBadge kind="unknown" />
                     <p className="text-[13px]">{issue}</p>
@@ -246,16 +237,14 @@ export function TerrainInspectorPanel() {
                   </div>
                 </dl>
               )}
-              <Details title="Cell coordinates & reference">
-                {' '}
-                <p className="num text-xs text-fg-2">
-                  x {formatGrid(inspected.grid.x)} · y {formatGrid(inspected.grid.y)}
-                  {inspected.cell && ` · cell ${inspected.cell.col}, ${inspected.cell.row}`}
+              <Details title="Cell coordinates and reference">
+                                <p className="num text-xs text-fg-2">
+                  x {formatGrid(inspected.grid.x)}, y {formatGrid(inspected.grid.y)}
+                  {inspected.cell && `, cell ${inspected.cell.col}, ${inspected.cell.row}`}
                 </p>
                 {inspected.geo && (
                   <p className="num mt-0.5 text-xs text-fg-3">
-                    {formatGeo(inspected.geo.lonEast, 'lon')} · {formatGeo(inspected.geo.latNorth, 'lat')}{' '}
-                    <span>
+                    {formatGeo(inspected.geo.lonEast, 'lon')}, {formatGeo(inspected.geo.latNorth, 'lat')}                    <span>
                       {manifest?.georeference.kind === 'verified'
                         ? 'planetocentric, Mars 2000'
                         : 'nominal, not a verified transform'}
@@ -323,10 +312,9 @@ export function TerrainInspectorPanel() {
                 </p>
               </Section>
             )}
-            <Section>
-              <Details title="Scientific metadata">
-                <p>{manifest.title}</p>{' '}
-                {manifest.status === 'illustrative-demo' && (
+            <Section className="pb-0">
+              <Details ruled title="Scientific metadata">
+                <p>{manifest.title}</p>                {manifest.status === 'illustrative-demo' && (
                   <p className="mb-3 text-[13px] text-fg-2">
                     This surface is synthetic. It stands in for the Jezero HiRISE terrain model until that product is
                     downloaded and validated. No value here is a Mars measurement
@@ -340,7 +328,7 @@ export function TerrainInspectorPanel() {
                 {terrainSource && <p className="mt-3 text-xs text-fg-3">{terrainSource.note}</p>}
                 <p className="mt-1 text-xs text-fg-3">Georeference: {manifest.georeference.note}</p>
                 {v && (
-                  <Section title="Verification">
+                  <Section title="Verification" className="px-0">
                     <ul className="space-y-1.5 text-[13px]">
                       <li className="flex justify-between gap-3">
                         <span className="text-fg-2">Grid checksum (SHA-256)</span>
@@ -373,12 +361,12 @@ export function TerrainInspectorPanel() {
                 )}
               </Details>
             </Section>
-            <Section>
-              <Details title="Terrain distributions">
-                <Section title="Slope distribution" aside={<SourceBadge id={manifest.slopeProvenanceId} />}>
+            <Section className="pt-0">
+              <Details ruled title="Terrain distributions">
+                <Section className="px-0" title="Slope distribution" aside={<SourceBadge id={manifest.slopeProvenanceId} />}>
                   <TerrainHistogram raster={raster} kind="slope" limitDeg={maxSlope} />
                 </Section>
-                <Section title="Elevation distribution" aside={<SourceBadge id={manifest.elevationProvenanceId} />}>
+                <Section className="px-0" title="Elevation distribution" aside={<SourceBadge id={manifest.elevationProvenanceId} />}>
                   <TerrainHistogram raster={raster} kind="elevation" />
                 </Section>
               </Details>

@@ -227,6 +227,53 @@ describe('App', () => {
     expect(within(disclosure).getByRole('button', { name: /Show source/ })).toBeVisible()
   })
 
+  it('opens Surface when a map cell is selected in Terrain, but not while a target is being read', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await ready()
+    await user.click(within(screen.getByRole('navigation', { name: 'Views' })).getByRole('button', { name: 'Terrain' }))
+    const layers = screen.getByRole('tabpanel', { name: 'Layers and science' })
+    await user.click(within(layers).getAllByRole('button', { name: /View target/ })[0]!)
+    await user.click(within(layers).getByRole('button', { name: 'Show on map' }))
+    expect(useUiStore.getState().inspected).not.toBeNull()
+    expect(screen.getByRole('tab', { name: 'Layers' })).toHaveAttribute('aria-selected', 'true')
+
+    act(() => useUiStore.getState().inspect(useMissionStore.getState().config.habitat!.position))
+    expect(screen.getByRole('tab', { name: 'Surface' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(screen.getByRole('tabpanel', { name: 'Terrain' })).getByText('Elevation')).toBeVisible()
+
+    // A panel someone put away stays away. The map itself shows the cell.
+    act(() => useUiStore.getState().setDockOpen('terrain', false))
+    act(() => useUiStore.getState().inspect(useMissionStore.getState().config.destination!.position))
+    expect(useUiStore.getState().dock.terrain.open).toBe(false)
+  })
+
+  it('jumps the clock to a chosen event and marks where the walk is', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await ready()
+    await user.click(within(screen.getByRole('navigation', { name: 'Views' })).getByRole('button', { name: 'Simulate' }))
+    await openTab('Timeline')
+    const timeline = screen.getByRole('tabpanel', { name: 'Mission timeline' })
+    const current = () => within(timeline).getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'step')
+    expect(current()).toHaveLength(1)
+    await user.click(within(timeline).getByRole('button', { name: /Back at habitat/ }))
+    const assessment = useMissionStore.getState().assessments[useMissionStore.getState().config.routeMode]!
+    const back = assessment.status === 'ok' ? assessment.assessment.events.find((e) => e.label === 'Back at habitat') : undefined
+    expect(useSimStore.getState().simS).toBe(back!.atS)
+    expect(current()[0]).toHaveTextContent('Back at habitat')
+  })
+
+  it('leads from an empty simulation back to Setup', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await ready()
+    act(() => useMissionStore.getState().reset())
+    await user.click(within(screen.getByRole('navigation', { name: 'Views' })).getByRole('button', { name: 'Simulate' }))
+    await user.click(within(screen.getByRole('tabpanel', { name: 'Mission simulation' })).getByRole('button', { name: 'Open mission planner' }))
+    expect(screen.getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('reports indeterminate when the solar model is unavailable', async () => {
     services.demo!.set('solar-unavailable')
     render(<App />)

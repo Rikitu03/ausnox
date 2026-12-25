@@ -65,18 +65,6 @@ export const FEASIBILITY: Record<Feasibility, { icon: LucideIcon; color: string;
   indeterminate: { icon: CircleHelp, color: 'text-fg-2', label: 'Indeterminate', short: 'Indeterminate' },
 }
 
-export function PanelHeader({ title, meta, actions }: { title: string; meta?: ReactNode; actions?: ReactNode }) {
-  return (
-    <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-1">
-      <div className="min-w-0">
-        <h2 className="text-xl leading-[26px] font-semibold tracking-[-0.015em]">{title}</h2>
-        {meta && <div className="mt-0.5 text-[13px] leading-5 text-fg-2">{meta}</div>}
-      </div>
-      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
-    </header>
-  )
-}
-
 export function Section({
   title,
   aside,
