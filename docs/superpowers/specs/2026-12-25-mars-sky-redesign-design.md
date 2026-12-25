@@ -1,6 +1,6 @@
 # Mars sky redesign: design
 
-Status: awaiting owner approval. Interactive mockup: [2026-12-25-mars-sky-mockup.html](2026-12-25-mars-sky-mockup.html).
+Status: approved by the owner on 2026-12-25, including the single-panel layout. Interactive mockup: [2026-12-25-mars-sky-mockup.html](2026-12-25-mars-sky-mockup.html).
 The mockup covers the Plan view on desktop and phone. Its numbers and route come from a real run of the sample mission.
 
 ## Intent
