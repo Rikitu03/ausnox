@@ -92,25 +92,23 @@ function Controller({ padding }: { padding: MapPadding }) {
     map.getContainer().classList.toggle('placing', placement !== null)
   }, [map, placement])
 
-  // The container follows the workspace: panels opening or closing, focus mode, window resizes.
-  // Keep the geographic centre and zoom (Leaflet pans by half the size change), never refit.
+  // The container follows the workspace: the dock hiding or showing, focus mode, window resizes. Never refit.
+  // When the left edge moves (the dock), the ground stays where it is on screen and more of it is uncovered.
+  // Otherwise the geographic centre stays put. Runs before paint, so nothing is seen to jump.
   useEffect(() => {
     const container = map.getContainer()
-    let raf = 0
+    let left = container.getBoundingClientRect().left
     const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        // Hidden behind the 3D view: wait until shown, the mode effect above re-measures then.
-        if (!container.clientWidth || !container.clientHeight) return
-        map.invalidateSize({ animate: false, pan: true })
-        measureScale(map)
-      })
+      // Hidden behind the 3D view: wait until shown, the mode effect above re-measures then.
+      if (!container.clientWidth || !container.clientHeight) return
+      const moved = container.getBoundingClientRect().left - left
+      left += moved
+      map.invalidateSize({ animate: false, pan: moved === 0 })
+      if (moved !== 0) map.panBy([moved, 0], { animate: false })
+      measureScale(map)
     })
     observer.observe(container)
-    return () => {
-      cancelAnimationFrame(raf)
-      observer.disconnect()
-    }
+    return () => observer.disconnect()
   }, [map])
 
   // Fit the footprint on load and on request only. Padding is read at that moment, so the chrome

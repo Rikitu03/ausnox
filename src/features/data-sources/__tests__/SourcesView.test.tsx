@@ -20,7 +20,7 @@ beforeEach(() => {
   services.demo!.set('nominal')
   useMissionStore.getState().reset()
   useDataStore.setState({ boot: 'loading' })
-  useUiStore.setState({ view: 'sources', provenanceId: null, helpOpen: false, sourcesSection: null, sheet: null })
+  useUiStore.setState({ view: 'sources', provenanceId: null, helpOpen: false, sourcesSection: null })
 })
 
 describe('Data sources page', () => {

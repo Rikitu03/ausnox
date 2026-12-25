@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type PointerEvent } from 'react'
 import { useActiveResults } from '@/hooks/useActiveResults'
 import { useSimulationSnapshot } from '@/hooks/useSimulation'
+import { useSolarDay } from '@/hooks/useSolarDay'
 import { MARS_HOUR_SECONDS } from '@/services'
 import { useMissionStore } from '@/stores/missionStore'
 import { useSimStore } from '@/stores/simStore'
@@ -25,7 +26,7 @@ const percent = (fraction: number) => `${fraction * 100}%`
  * Clicking or dragging moves the simulated clock; a range input does the same from the keyboard.
  */
 export function DaylightTimeline({ className, large }: { className?: string; large?: boolean }) {
-  const solar = useMissionStore((s) => s.solar)
+  const day = useSolarDay()
   const start = useMissionStore((s) => s.config.assumptions.startLtstHours)
   const { okAssessment, current } = useActiveResults()
   const snapshot = useSimulationSnapshot()
@@ -34,7 +35,6 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
   const endS = useSimStore((s) => s.endS)
   const band = useRef<HTMLDivElement>(null)
 
-  const day = solar?.status === 'ok' ? solar.day : null
   const sun = day ? sunAt(day, snapshot.ltstHours) : null
   // Results that no longer match the inputs stay visible but faded, as the routes on the map do.
   const planStart = okAssessment?.assumptionsUsed.startLtstHours ?? start

@@ -1,15 +1,17 @@
 import { Flag, House, Keyboard, MapPin, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useId } from 'react'
-import { Details, EmptyState, PanelHeader, Section, StatusAlert } from '@/components/layout/primitives'
+import { Details, EmptyState, FEASIBILITY, PanelHeader, Section, StatusAlert } from '@/components/layout/primitives'
 import { KindBadge, SourceBadge } from '@/components/provenance/Provenance'
 import { Button } from '@/components/ui/button'
 import { Collapsible, NumberField, Segmented, Select, Switch } from '@/components/ui/controls'
 import { Tooltip } from '@/components/ui/overlay'
 import { ASSUMPTION_LIMITS as LIMITS, services, type GridCoord, type RouteMode } from '@/services'
+import { useActiveResults } from '@/hooks/useActiveResults'
 import { useDataStore } from '@/stores/dataStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { useUiStore, type PlacementTarget } from '@/stores/uiStore'
-import { formatDegrees, formatGeo, formatGrid, formatLtst, formatMetres } from '@/utils/format'
+import { formatDegrees, formatGeo, formatGrid, formatLtst, formatMargin, formatMetres } from '@/utils/format'
+import { cn } from '@/utils/cn'
 import { validityIssue } from '@/utils/validation'
 
 function Position({ position }: { position: GridCoord }) {
@@ -86,13 +88,41 @@ function AssumptionRow({ label, hint, children }: { label: string; hint?: string
   )
 }
 
+/** The verdict on the current inputs, so an edit shows its effect without leaving Setup. */
+function PlanState() {
+  const { okAssessment, current, status, stale } = useActiveResults()
+  if (okAssessment && current) {
+    const f = FEASIBILITY[okAssessment.feasibility]
+    return (
+      <p className="mt-3 flex items-start gap-2 text-[13px]" role="status">
+        <f.icon className={cn('size-5 shrink-0', f.color)} aria-hidden />
+        <span className="min-w-0">
+          <span className="block">{f.label}</span>
+          {okAssessment.returnMarginS !== null && (
+            <span className="block text-fg-2">{formatMargin(okAssessment.returnMarginS)} return margin</span>
+          )}
+        </span>
+      </p>
+    )
+  }
+  return (
+    <p className="mt-3 text-[13px] text-fg-2" role="status">
+      {status === 'calculating'
+        ? 'Calculating both route modes'
+        : stale
+          ? 'Inputs changed. Shown results are out of date'
+          : status === 'idle'
+            ? 'Not calculated yet'
+            : 'The mission could not be assessed. Result explains why'}
+    </p>
+  )
+}
+
 export function PlannerPanel() {
   const config = useMissionStore((s) => s.config)
   const isDemo = useMissionStore((s) => s.isDemo)
   const status = useMissionStore((s) => s.status)
-  const stale = useMissionStore((s) => s.stale)
   const issues = useMissionStore((s) => s.issues)
-  const routes = useMissionStore((s) => s.routes)
   const m = useMissionStore.getState()
   const waypoints = useDataStore((s) => s.waypoints)
   const waypointsError = useDataStore((s) => s.waypointsError)
@@ -101,7 +131,6 @@ export function PlannerPanel() {
   const nameId = useId()
   const a = config.assumptions
   const scenarios = services.solar.listScenarios()
-  const activeRoute = routes[config.routeMode]
   const calculating = status === 'calculating'
   const hasResults = status !== 'idle'
 
@@ -439,18 +468,10 @@ export function PlannerPanel() {
             </ul>
           </StatusAlert>
         )}
-        <Button variant="primary" size="lg" className="w-full" loading={calculating} onClick={() => void m.calculate()}>
+        <Button variant="primary" size="lg" className="w-full" loading={calculating} onClick={() => useUiStore.getState().calculateMission()}>
           {calculating ? 'Calculating' : hasResults ? 'Recalculate mission' : 'Calculate mission'}
         </Button>
-        <p className="mt-2 text-xs text-fg-3" role="status">
-          {calculating
-            ? 'Calculating both route modes'
-            : stale
-              ? 'Inputs changed. Shown results are out of date'
-              : activeRoute
-                ? `Up to date · ${activeRoute.source.kind === 'mock' ? 'demonstration adapters, not the scientific engine' : 'scientific engine'}`
-                : 'Not calculated yet'}
-        </p>
+        <PlanState />
       </footer>
     </>
   )

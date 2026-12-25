@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HelpDialog, TopBar } from '@/components/layout/TopBar'
+import { HelpButton, HelpDialog, SimulatedMission, TopBar } from '@/components/layout/TopBar'
 import { Logo } from '@/components/layout/primitives'
 import { CoordinateEntryDialog } from '@/components/map/MapChrome'
 import { ProvenanceDrawer } from '@/components/provenance/Provenance'
@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/overlay'
 import { SourcesView } from '@/features/data-sources/SourcesView'
 import { Workspace } from '@/features/mission-control/Workspace'
 import { SummaryView } from '@/features/mission-summary/SummaryView'
+import { useIsRoomy } from '@/hooks/useMediaQuery'
 import { useSimulationClock } from '@/hooks/useSimulation'
 import { MISSION_DISCLAIMER } from '@ausnox/scientific-engine'
 import { dataMode } from '@/services'
@@ -46,6 +47,7 @@ function BootScreen() {
 export function App() {
   const boot = useDataStore((s) => s.boot)
   const view = useUiStore((s) => s.view)
+  const roomy = useIsRoomy()
   useSimulationClock()
 
   useEffect(() => {
@@ -60,12 +62,12 @@ export function App() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      <div className="flex h-dvh flex-col">
+      <div className="app">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[2000] focus:rounded-ctl focus:bg-fg focus:px-3 focus:py-2 focus:text-bg">
           Skip to content
         </a>
         <TopBar />
-        <main id="main" className="min-h-0 flex-1">
+        <main id="main" className="min-h-0">
           {boot === 'loading' ? (
             <BootScreen />
           ) : view === 'summary' ? (
@@ -76,8 +78,15 @@ export function App() {
             <Workspace view={view} />
           )}
         </main>
-        <footer className="flex min-h-7 shrink-0 items-center justify-center border-t border-line px-3 py-1 text-center text-xs text-fg-3">
-          <p>
+        <footer className="px-3 pt-0.5 pb-[max(4px,env(safe-area-inset-bottom))] text-center text-xs text-fg-3">
+          {/* A phone header has room for the views only, so the two explainers sit down here. */}
+          {!roomy && (
+            <div className="flex justify-center gap-2">
+              <SimulatedMission />
+              <HelpButton />
+            </div>
+          )}
+          <p className="py-0.5 leading-4">
             {dataMode === 'mock'
               ? 'Educational Marswalk planning simulation. Terrain shown is illustrative demo data, not NASA or USGS data. Mission constraints are illustrative. Not for operational navigation'
               : MISSION_DISCLAIMER}

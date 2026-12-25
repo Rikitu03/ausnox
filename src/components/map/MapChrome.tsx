@@ -195,7 +195,7 @@ export function FocusMapButton({ compact }: { compact: boolean }) {
   const set = useUiStore((s) => s.setFocusMode)
   const label = on ? 'Exit focus map' : 'Focus map'
   return (
-    <Tooltip label={on ? 'Bring the panels back' : 'Hide the panels and give the map the whole workspace'} side="bottom">
+    <Tooltip label={on ? 'Bring the panel back' : 'Hide the panel and give the map the whole workspace'} side="bottom">
       <Button
         aria-pressed={on}
         aria-label={label}
@@ -330,7 +330,7 @@ export function PlacementBanner({ className }: { className?: string }) {
                   {issue.snapSlopeDeg !== null ? ` (${formatDegrees(issue.snapSlopeDeg)})` : ''}
                 </Button>
               )}
-              <Button size="sm" onClick={() => useUiStore.setState({ placementIssue: null, placement: target })}>
+              <Button size="sm" onClick={() => useUiStore.getState().startPlacement(target)}>
                 Pick another spot
               </Button>
               <Button size="sm" variant="ghost" onClick={cancel}>
@@ -423,7 +423,7 @@ export function CoordinateEntryDialog() {
       }}
       title={target ? `Enter ${TARGET_LABEL[target]} coordinates` : 'Enter coordinates'}
       description="Use this instead of selecting a spot on the map"
-      fallbackFocus={() => document.getElementById('workspace-planner-toggle')}
+      fallbackFocus={() => document.getElementById('dock-control')}
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Segmented

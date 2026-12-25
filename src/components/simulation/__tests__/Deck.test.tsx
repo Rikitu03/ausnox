@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { TooltipProvider } from '@/components/ui/overlay'
 import { useDataStore } from '@/stores/dataStore'
@@ -31,5 +31,13 @@ describe('Deck', () => {
     expect(document.querySelector('[data-sky]')).not.toBeNull()
     fireEvent.change(screen.getByRole('slider', { name: 'Mission clock' }), { target: { value: '1200' } })
     expect(useSimStore.getState().simS).toBe(1200)
+  })
+
+  it('shows the sky as soon as there is a habitat, before anything is calculated', async () => {
+    useMissionStore.getState().setHabitat({ x: 700, y: 1500 })
+    show()
+    await waitFor(() => expect(document.querySelector('[data-sky]')).not.toBeNull())
+    expect(document.querySelectorAll('[data-block]')).toHaveLength(0)
+    expect(useMissionStore.getState().status).toBe('idle')
   })
 })

@@ -139,28 +139,6 @@
 .anim-spin {
   animation: spin 900ms linear infinite;
 }
-@keyframes slide-up {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-}
-/* Side panels and sheets enter from their own edge. They replay each time a panel is shown. */
-.panel-in-left {
-  animation: slide-left 200ms var(--ease-out) both;
-}
-.panel-in-right {
-  animation: slide-right 200ms var(--ease-out) both;
-}
-.panel-in-up {
-  animation: slide-up 220ms var(--ease-out) both;
-}
-/* Phone bottom sheet: tall enough to work in, short enough to keep the map in view, clear of the home bar. */
-.sheet {
-  height: min(72%, 640px);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
 /* Keyboard keycap, used for shortcuts in tooltips and buttons. */
 .key {
   display: inline-grid;
@@ -182,7 +160,9 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 
@@ -297,15 +277,6 @@
 }
 .three-marker:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
-/* Keep identity and navigation in separate rows where all five views cannot fit. */
-@media (max-width: 1023px) {
-  .app-header { padding-top: 12px; }
-  .app-navigation { min-height: 48px; margin-top: 8px; }
-}
-@media (max-width: 639px) {
-  .workspace .tap { min-height: 44px; }
-}
-
 /* Entity summaries and supporting disclosures have distinct reading levels. */
 .location-card { background: var(--color-bg); border: 1px solid var(--color-line); border-radius: var(--radius-card); padding: 14px; }
 .destination-card { border-top: 2px solid var(--color-accent); }
@@ -322,10 +293,223 @@
 .science-details { min-width: 0; }
 .science-details summary { min-height: 36px; }
 .science-details p, .science-details a { overflow-wrap: anywhere; }
-.workspace section > div > header { flex-shrink: 0; }
-.workspace section footer { flex-shrink: 0; }
-.workspace section [class*="overflow-y-auto"] { overscroll-behavior: contain; padding-bottom: 16px; scroll-padding-block: 16px; }
 @media (pointer: coarse) { .science-details summary { min-height: 44px; } }
+
+/* ---------- Shell ---------- */
+.app {
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr) auto;
+  height: 100dvh;
+}
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 20px;
+}
+.view-nav {
+  position: relative;
+  display: flex;
+  height: 36px;
+}
+.view-nav button {
+  position: relative;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--color-fg-2);
+  white-space: nowrap;
+  transition: color 200ms;
+}
+.view-nav button:hover,
+.view-nav button[aria-current] {
+  color: var(--color-fg);
+}
+.view-nav button[aria-current] {
+  font-weight: 500;
+}
+.view-pill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.view-pill[data-ready] {
+  transition:
+    transform 380ms var(--ease-out),
+    width 380ms var(--ease-out);
+}
+@media (max-width: 1023px) {
+  .app { grid-template-rows: 52px minmax(0, 1fr) auto; }
+}
+@media (max-width: 699px) {
+  .app-header { gap: 8px; padding: 0 10px 0 14px; }
+  .view-nav { flex: 1; justify-content: space-between; height: 44px; }
+  .view-nav button { padding: 0 8px; font-size: 13px; }
+  .view-pill { inset-block: 5px; }
+}
+
+.workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+.stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.map-window {
+  position: absolute;
+  inset: 0 12px;
+  overflow: hidden;
+  border-radius: var(--radius-map);
+  background: var(--color-sand);
+}
+.map-window-docked {
+  left: 376px;
+}
+.map-foot {
+  position: absolute;
+  inset: auto 14px 14px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.dock,
+.sheet {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+.dock {
+  inset: 0 auto 0 0;
+  width: 376px;
+  padding: 0 20px;
+  transition:
+    transform 360ms var(--ease-out),
+    visibility 0s;
+}
+.dock-away {
+  transform: translateX(-100%);
+  transition:
+    transform 360ms var(--ease-out),
+    visibility 0s 360ms;
+}
+.dock-tabs {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  height: 42px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--color-raised);
+}
+.dock-tabs::before {
+  content: '';
+  position: absolute;
+  inset: 3px 50% 3px 3px;
+  border-radius: 9px;
+  background: var(--color-surface);
+  transition: transform 340ms var(--ease-out);
+}
+.dock-tabs[data-tab='second']::before {
+  transform: translateX(100%);
+}
+.dock-tabs button {
+  position: relative;
+  min-height: 0;
+  border-radius: 9px;
+  color: var(--color-fg-2);
+  transition: color 200ms;
+}
+.dock-tabs button:hover,
+.dock-tabs button[aria-selected='true'] {
+  color: var(--color-fg);
+}
+.dock-tabs button[aria-selected='true'] {
+  font-weight: 500;
+}
+.dock-pages {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 -20px;
+  overflow: hidden;
+}
+.dock-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  transition:
+    transform 340ms var(--ease-out),
+    opacity 240ms,
+    visibility 0s;
+}
+.dock-page-away {
+  opacity: 0;
+  transition:
+    transform 340ms var(--ease-out),
+    opacity 240ms,
+    visibility 0s 340ms;
+}
+.dock-page-away[data-page='first'] { transform: translateX(-40px); }
+.dock-page-away[data-page='second'] { transform: translateX(40px); }
+.dock-page > header,
+.dock-page > footer { flex-shrink: 0; }
+.dock-page [class*='overflow-y-auto'] {
+  overscroll-behavior: contain;
+  padding-bottom: 16px;
+  scroll-padding-block: 16px;
+}
+
+/* Under 1024 px the dock is a sheet over the map. Its height is one of three rests. */
+.stage { --rest: 0px; }
+.stage[data-detent='peek'] { --rest: 74px; }
+.stage[data-detent='half'] { --rest: 47%; }
+.stage[data-detent='full'] { --rest: 88%; }
+.sheet {
+  inset: auto 0 0;
+  height: var(--rest);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 16px;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -6px 24px rgb(26 34 51 / 0.17);
+  transition: height 420ms var(--ease-out);
+}
+.sheet .dock-pages { margin: 0 -16px; }
+.sheet-handle {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 24px;
+}
+.sheet-handle::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--color-edge);
+}
+@media (max-width: 1023px) {
+  .map-window { inset: 0 8px; border-radius: 16px; }
+  .map-foot {
+    inset: auto 10px calc(var(--rest) + 10px);
+    transition: bottom 420ms var(--ease-out);
+  }
+}
 
 /* ---------- Daylight strip ---------- */
 .deck {

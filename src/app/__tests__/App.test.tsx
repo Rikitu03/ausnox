@@ -5,14 +5,14 @@ import { services } from '@/services'
 import { useDataStore } from '@/stores/dataStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { useSimStore } from '@/stores/simStore'
-import { useUiStore } from '@/stores/uiStore'
+import { DEFAULT_DOCK, useUiStore } from '@/stores/uiStore'
 import { App } from '../App'
 
 // Leaflet needs real layout. The map has its own manual checks; here it is a stand-in.
 vi.mock('@/components/map/MarsMap', () => ({ MarsMap: () => <div data-testid="map" /> }))
 
 beforeEach(() => {
-  // Desktop layout: side panels are on screen, not inside sheets.
+  // Wide layout: the panel is docked beside the map.
   window.matchMedia = ((query: string) => ({
     matches: query.includes('min-width'),
     media: query,
@@ -23,10 +23,12 @@ beforeEach(() => {
   useMissionStore.getState().reset()
   useSimStore.setState({ simS: 0, playing: false, endS: 0 })
   useDataStore.setState({ boot: 'loading' })
-  useUiStore.setState({ view: 'control', placement: null, placementIssue: null, coordinateEntry: null, provenanceId: null, helpOpen: false, sheet: null })
+  useUiStore.setState({ view: 'control', placement: null, placementIssue: null, coordinateEntry: null, provenanceId: null, helpOpen: false, focusMode: false, detent: 'half', dock: structuredClone(DEFAULT_DOCK) })
 })
 
-const ready = () => screen.findByText('Feasible under selected assumptions', undefined, { timeout: 4000 })
+const verdict = () => screen.findByRole('status', { name: 'Mission verdict' }, { timeout: 4000 })
+const ready = async () => expect(await verdict()).toHaveTextContent('Feasible under selected assumptions')
+const openTab = (name: string) => userEvent.click(screen.getByRole('tab', { name }))
 
 describe('App', () => {
   it('opens the sample mission with a feasibility verdict and clear demo labelling', async () => {
@@ -38,7 +40,8 @@ describe('App', () => {
     await userEvent.click(screen.getByText('Scientific explanation', { exact: true }))
     expect(screen.getByText(/Demonstration response/)).toBeInTheDocument()
     expect(screen.getByText(/Not for operational navigation/)).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Mission planner' })).toBeInTheDocument()
+    await openTab('Setup')
+    expect(screen.getByRole('tabpanel', { name: 'Mission planner' })).toBeInTheDocument()
   })
 
   it('switches between views', async () => {
@@ -50,27 +53,32 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Demo Marswalk 01' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Model assumptions used' })).toBeInTheDocument()
 
-    await user.click(within(nav).getByRole('button', { name: 'Data sources' }))
+    await user.click(within(nav).getByRole('button', { name: 'Sources' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Data sources and methods' })).toBeInTheDocument()
     expect(screen.getByText('Running on demonstration data')).toBeInTheDocument()
 
     await user.click(within(nav).getByRole('button', { name: 'Terrain' }))
-    expect(screen.getByRole('region', { name: 'Layers and science' })).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel', { name: 'Layers and science' })).toBeInTheDocument()
     await user.click(screen.getByText('Imagery sources & availability', { exact: true }))
     expect(screen.getAllByText(/Unavailable\. Needs the real map adapter/).length).toBe(3)
 
-    await user.click(within(nav).getByRole('button', { name: 'Simulation' }))
-    expect(screen.getByRole('region', { name: 'Mission timeline' })).toBeInTheDocument()
+    await user.click(within(nav).getByRole('button', { name: 'Simulate' }))
+    expect(screen.getByRole('tabpanel', { name: 'Mission simulation' })).toBeInTheDocument()
   })
 
   it('makes the mission infeasible when science time grows, and explains why', async () => {
     const user = userEvent.setup()
     render(<App />)
     await ready()
+    await openTab('Setup')
     const field = screen.getByRole('spinbutton', { name: 'Activity duration' })
     await user.clear(field)
     await user.type(field, '240')
-    expect(await within(screen.getByRole('status', { name: 'Mission verdict' })).findByText('Infeasible under selected assumptions')).toBeInTheDocument()
+    // Setup stays open while editing and reports the new verdict in its footer.
+    const setup = screen.getByRole('tabpanel', { name: 'Mission planner' })
+    expect(await within(setup).findByText('Infeasible under selected assumptions')).toBeInTheDocument()
+    await openTab('Result')
+    expect(await verdict()).toHaveTextContent('Infeasible under selected assumptions')
     expect(screen.getByText('Not enough time to return')).toBeInTheDocument()
   })
 
@@ -78,6 +86,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App />)
     await ready()
+    await openTab('Setup')
     const field = screen.getByRole('spinbutton', { name: 'Activity duration' })
     await user.clear(field)
     await user.type(field, '-5')
@@ -89,6 +98,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App />)
     await ready()
+    await openTab('Setup')
     await user.click(screen.getAllByRole('button', { name: 'Enter coordinates' })[0]!)
     const dialog = await screen.findByRole('dialog', { name: 'Enter habitat coordinates' })
     await user.type(within(dialog).getByLabelText('x, metres east'), '1500')
@@ -109,6 +119,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App />)
     await ready()
+    await openTab('Setup')
     await user.click(screen.getByRole('button', { name: /Reset/ }))
     expect(screen.getByText('No mission calculated')).toBeInTheDocument()
     expect(screen.getByText('No habitat yet')).toBeInTheDocument()
@@ -121,7 +132,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App />)
     await ready()
-    await user.click(within(screen.getByRole('navigation', { name: 'Views' })).getByRole('button', { name: 'Simulation' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'Views' })).getByRole('button', { name: 'Simulate' }))
     await user.click(screen.getByRole('button', { name: 'Step forward 5 minutes' }))
     expect(useSimStore.getState().simS).toBe(300)
     expect(screen.getByText('Walk to Sampling stop A')).toBeInTheDocument()
@@ -134,6 +145,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App />)
     await ready()
+    await openTab('Setup')
     await user.click(screen.getByText('Planning details', { exact: true }))
     await user.click(screen.getAllByRole('button', { name: /Show source: Route geometry/ })[0]!)
     const drawer = await screen.findByRole('dialog', { name: 'Route geometry and terrain metrics' })
@@ -144,7 +156,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App />)
     await ready()
-    const status = screen.getByRole('region', { name: 'Mission status' })
+    const status = screen.getByRole('tabpanel', { name: 'Mission status' })
     const disclosure = within(status).getByText('Scientific explanation', { exact: true }).closest('details')!
     expect(disclosure.open).toBe(false)
     await user.click(within(status).getByText('Scientific explanation', { exact: true }))
@@ -159,7 +171,7 @@ describe('App', () => {
     render(<App />)
     await ready()
     await user.click(within(screen.getByRole('navigation', { name: 'Views' })).getByRole('button', { name: 'Terrain' }))
-    const layers = screen.getByRole('region', { name: 'Layers and science' })
+    const layers = screen.getByRole('tabpanel', { name: 'Layers and science' })
     await user.click(within(layers).getAllByRole('button', { name: /View target/ })[0]!)
     expect(within(layers).getByRole('button', { name: 'Set destination' })).toBeVisible()
     const disclosure = within(layers).getByText('Scientific details', { exact: true }).closest('details')!
@@ -181,6 +193,7 @@ describe('App', () => {
     services.demo!.set('terrain-missing')
     render(<App />)
     expect((await screen.findAllByText('Terrain data unavailable', undefined, { timeout: 4000 })).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: /Place on map/ }).length).toBeGreaterThan(0)
     for (const b of screen.getAllByRole('button', { name: /Place on map/ })) expect(b).toBeDisabled()
     expect(screen.queryByText('Feasible under selected assumptions')).not.toBeInTheDocument()
   })
