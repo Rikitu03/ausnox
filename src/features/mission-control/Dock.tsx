@@ -117,6 +117,8 @@ export function Dock({ view, wide, open }: { view: MapView; wide: boolean; open:
               aria-label={PAGES[view][t].label}
               tabIndex={-1}
               data-page={t}
+              // Out of the focus order at once, not when its fade ends.
+              inert={!shown}
               className={cn('dock-page', !shown && 'dock-page-away')}
               style={{ visibility: shown ? 'inherit' : 'hidden' }}
             >

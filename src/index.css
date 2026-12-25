@@ -489,7 +489,8 @@
   flex: 1;
   min-height: 0;
   margin: 0 -20px;
-  overflow: hidden;
+  /* Not hidden: that would still let the page waiting at the side be scrolled into view. */
+  overflow: clip;
 }
 .dock-page {
   position: absolute;
@@ -608,9 +609,17 @@
 .stage[data-dragging] :is(.sheet, .map-foot) { transition: none; }
 .sheet .dock-pages { margin: 0 -16px; }
 .sheet .dock-page > footer { padding-block: 8px 10px; }
-/* At half height the page needs the room: the verdict is one tab away, and a pending choice comes first. */
-.stage[data-detent='half'] .plan-state,
+/* At half height a pending choice comes first. */
 .stage[data-detent='half'][data-deciding] .planner-footer { display: none; }
+/* A short phone cannot show the whole notice: its buttons stay in sight and the text scrolls behind them. */
+.sheet .notice-actions,
+.dock .notice-actions {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 -8px -8px;
+  padding: 0 8px 8px;
+  background: var(--color-notice);
+}
 .sheet-grip {
   flex: none;
   touch-action: none;
@@ -643,6 +652,28 @@
   }
 }
 
+/* Setup keeps the live verdict beside its button where height is short, so an edit that breaks the plan is always seen. */
+@media (max-width: 1023px) {
+  .planner-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+  }
+  .planner-footer > :not(.plan-state, .planner-go) { flex-basis: 100%; }
+  .planner-go { flex: 0 0 auto; width: auto; order: 1; }
+  .planner-footer .plan-state { flex: 1 1 0; min-width: 0; margin: 0; line-height: 17px; }
+  .planner-footer .plan-state-full { display: none; }
+  .planner-footer .plan-state-brief { display: block; }
+}
+/* A short phone: less chrome, and the views in the header stand in for the two buttons under the verdict. */
+@media (max-width: 599px) and (max-height: 740px) {
+  .deck { padding-top: 6px; }
+  .sky-strip { --band: 48px; }
+  .stage[data-detent='half'] .result-footer,
+  .stage[data-deciding] .map-foot { display: none; }
+}
+
 /* A phone held sideways: the dock stands beside the map over the full height, and the deck keeps to the map. */
 @media (min-width: 600px) and (max-width: 1023px) and (max-height: 499px) {
   .app { grid-template-rows: 44px minmax(0, 1fr) auto; }
@@ -651,8 +682,9 @@
   .dock { bottom: calc(-1 * var(--deck)); padding: 0 16px; }
   .dock .dock-pages { margin: 0 -16px; }
   .dock .dock-page > footer { padding-block: 8px 6px; }
-  .dock .plan-state,
   .stage[data-deciding] .planner-footer { display: none; }
+  /* The placement line takes the foot of the map while it is needed. */
+  .stage[data-placing] .map-foot > :last-child { display: none; }
   .map-foot { inset: auto 10px 10px; }
   .map-window-docked { left: var(--dock); }
   .workspace .deck { height: var(--deck); padding: 6px 12px 0; }
@@ -679,7 +711,8 @@
 .sky-field {
   position: relative;
   height: var(--band);
-  touch-action: none;
+  /* Along the strip moves the clock, up and down scrolls the page. */
+  touch-action: pan-y;
   border-radius: 14px;
 }
 .sky-field:has(input:focus-visible) {
@@ -696,7 +729,13 @@
   position: absolute;
   inset: auto 0 8px;
   height: var(--lane);
+  container-type: inline-size;
   transition: opacity 200ms var(--ease-out);
+}
+.sky-lane[data-fill] .sky-block { animation: strip-fill 320ms calc(var(--i) * 110ms) var(--ease-out) backwards; }
+@keyframes strip-fill {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 -100vw 0 -100vw); }
 }
 .sky-block {
   position: absolute;
@@ -728,11 +767,18 @@
 @container (max-width: 74px) {
   .strip-label { display: none; }
 }
-/* An overrun can be a sliver, so its label sits beside it on a plate of its own. */
+/*
+ * An overrun can be a sliver, so its label sits beside it on a plate of its own: after the block (--after) where
+ * the strip has room, otherwise before the walk (--before), never past the start of the strip. The large factor
+ * turns "is there room" into one end of the clamp or the other.
+ */
 .strip-overrun { z-index: 1; }
 .strip-overrun .strip-label {
   position: absolute;
-  left: calc(100% + 6px);
+  left: 100%;
+  --room: calc((1 - var(--end)) * 100cqw - 100% - 10px);
+  --before: max(calc((var(--start) - var(--end)) * 100cqw - 100% - 14px), calc(var(--end) * -100cqw + 4px));
+  transform: translateX(clamp(var(--before), calc(var(--room) * 9999), 6px));
   padding: 0 7px;
   overflow: visible;
   border-radius: 6px;

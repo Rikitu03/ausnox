@@ -85,7 +85,9 @@ export function MissionStatusPanel() {
                     </p>
                     <p className="mt-1 text-[13px] text-fg-2">
                       {okAssessment.returnMarginS === null
-                        ? 'Required data is missing, so the margin is unknown and feasibility cannot be confirmed.'
+                        ? okAssessment.feasibility === 'infeasible'
+                          ? 'There is no return margin to show.'
+                          : 'Required data is missing, so the margin is unknown and feasibility cannot be confirmed.'
                         : okAssessment.returnMarginS < 0
                           ? `The walk ends this long after the deadline: ${okAssessment.windowLimitedBy === 'max-eva' ? 'the EVA limit' : 'sunset'}, less a ${formatDuration(okAssessment.reserveS)} reserve.`
                           : `Time left before ${okAssessment.windowLimitedBy === 'max-eva' ? 'the EVA limit' : 'sunset'}, after a ${formatDuration(okAssessment.reserveS)} reserve.`}
@@ -180,7 +182,7 @@ export function MissionStatusPanel() {
           </div>
         )}
       </div>
-      <footer hidden={status === 'idle'} className="flex gap-2 px-5 [&[hidden]]:hidden pt-3 pb-3.5">
+      <footer hidden={status === 'idle'} className="result-footer flex gap-2 px-5 [&[hidden]]:hidden pt-3 pb-3.5">
         <Button variant={okAssessment?.feasibility === 'infeasible' ? 'primary' : 'ghost'} className="flex-1" onClick={() => setView('summary')}>
           Full summary
         </Button>

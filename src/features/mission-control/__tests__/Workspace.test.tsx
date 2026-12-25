@@ -60,6 +60,15 @@ describe('wide workspace', () => {
     expect(status()).toBeInTheDocument()
   })
 
+  it('takes the page that is leaving out of the focus order at once', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await ready()
+    await user.click(tab('Setup'))
+    expect(document.querySelector('[data-page="first"]')).not.toHaveAttribute('inert')
+    expect(document.querySelector('[data-page="second"]')).toHaveAttribute('inert')
+  })
+
   it('hides the panel, moves focus to the control that brings it back, and returns it', async () => {
     const user = userEvent.setup()
     render(<App />)

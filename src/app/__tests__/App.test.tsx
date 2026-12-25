@@ -300,6 +300,25 @@ describe('App', () => {
     expect(screen.queryByText('Feasible under selected assumptions')).not.toBeInTheDocument()
   })
 
+  it('shows no margin, and says a constraint is exceeded, when no route exists', async () => {
+    render(<App />)
+    await ready()
+    const panel = screen.getByRole('tabpanel', { name: 'Mission status' })
+    const margin = () => within(panel).getByRole('heading', { name: 'Return margin' }).closest('div')!.nextElementSibling!
+    const first = margin().textContent
+    // The figure has to move once first: that is what used to bring the old value back.
+    act(() => useMissionStore.getState().setAssumption('reserveMin', 60))
+    await waitFor(() => expect(margin().textContent).not.toBe(first), { timeout: 4000 })
+    const noRoute = { status: 'error', code: 'NO_ROUTE', detail: 'No legal path connects the points' }
+    const routing = vi.spyOn(services.routing, 'computeRoundTrip').mockImplementation(async (request) => ({ ...noRoute, requestId: request.requestId }) as never)
+    act(() => useMissionStore.getState().setAssumption('maxSlopeDeg', 14))
+    await waitFor(async () => expect(await verdict()).toHaveTextContent('Infeasible under selected assumptions'), { timeout: 4000 })
+    routing.mockRestore()
+    expect(margin()).not.toHaveTextContent(/\d/)
+    expect(panel).toHaveTextContent('A mission constraint is exceeded')
+    expect(panel).not.toHaveTextContent('Required data is missing')
+  })
+
   it('blocks planning and says so when terrain is unavailable', async () => {
     services.demo!.set('terrain-missing')
     render(<App />)

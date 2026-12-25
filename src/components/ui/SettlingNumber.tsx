@@ -14,15 +14,13 @@ export function SettlingNumber({ value, format }: { value: number | null; format
     const revealing = isRevealing()
     const from = at.current ?? (revealing ? 0 : null)
     at.current = value
+    // An earlier move may have drawn over what React rendered, so the figure is always put right first.
+    el.textContent = format(value)
     if (value === null || from === null || from === value) return
-    const cancel = tween(revealing ? 1300 : 400, (t) => {
+    return tween(revealing ? 1300 : 400, (t) => {
       at.current = from + (value - from) * t
       el.textContent = format(at.current)
     })
-    return () => {
-      cancel()
-      el.textContent = format(value)
-    }
   }, [value, format])
   return (
     <>

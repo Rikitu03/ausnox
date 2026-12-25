@@ -6,15 +6,20 @@ const HALF = 0.52
 /** Half is a little taller while a location needs a decision, so the choice shows whole. */
 const DECIDING = 0.6
 const FULL = 0.88
+/** What half needs on a short phone: the tabs with the whole verdict, or with a pending choice and its buttons. */
+const HALF_MIN_PX = 250
+const DECIDING_MIN_PX = 330
 
 /** Height of the sheet at a rest, as CSS. */
 export function detentHeight(detent: Detent, deciding = false): string {
   if (detent === 'peek') return `${PEEK_PX}px`
-  return `${(detent === 'full' ? FULL : deciding ? DECIDING : HALF) * 100}%`
+  if (detent === 'full') return `${FULL * 100}%`
+  return deciding ? `max(${DECIDING * 100}%, ${DECIDING_MIN_PX}px)` : `max(${HALF * 100}%, ${HALF_MIN_PX}px)`
 }
 
-export function detentHeights(stagePx: number): Record<Detent, number> {
-  return { peek: PEEK_PX, half: stagePx * HALF, full: stagePx * FULL }
+export function detentHeights(stagePx: number, deciding = false): Record<Detent, number> {
+  const half = deciding ? Math.max(stagePx * DECIDING, DECIDING_MIN_PX) : Math.max(stagePx * HALF, HALF_MIN_PX)
+  return { peek: PEEK_PX, half, full: stagePx * FULL }
 }
 
 /** How far ahead of the finger a flick counts, in ms of its own speed. */

@@ -28,18 +28,20 @@ export function PlacementNotice({ className }: { className?: string }) {
               ? `The dashed ring on the map marks the nearest usable cell${issue.snapSlopeDeg === null ? '' : `, where the slope is ${formatDegrees(issue.snapSlopeDeg)}`}. Nothing moves unless you choose it.`
               : 'There is no usable cell within 400 m.'}
           </p>
-          {issue.snap && (
-            <Button variant="primary" className="mt-3 h-auto min-h-[42px] w-full py-2 whitespace-normal" onClick={confirmSnap}>
-              Use nearest usable cell, {formatMetres(issue.snapDistanceM, 0)} away
-            </Button>
-          )}
-          <div className="mt-1.5 -mb-1.5 -ml-2.5 flex flex-wrap gap-1">
-            <Button size="sm" variant="ghost" className="text-fg hover:bg-day/40" onClick={() => startPlacement(issue.target)}>
-              Pick another spot
-            </Button>
-            <Button size="sm" variant="ghost" className="text-fg hover:bg-day/40" onClick={cancel}>
-              Cancel
-            </Button>
+          <div className="notice-actions">
+            {issue.snap && (
+              <Button variant="primary" className="mt-3 h-auto min-h-[42px] w-full py-2 whitespace-normal" onClick={confirmSnap}>
+                Use nearest usable cell, {formatMetres(issue.snapDistanceM, 0)} away
+              </Button>
+            )}
+            <div className="mt-1.5 -mb-1.5 -ml-2.5 flex flex-wrap gap-1">
+              <Button size="sm" variant="ghost" className="text-fg hover:bg-day/40" onClick={() => startPlacement(issue.target)}>
+                Pick another spot
+              </Button>
+              <Button size="sm" variant="ghost" className="text-fg hover:bg-day/40" onClick={cancel}>
+                Cancel
+              </Button>
+            </div>
           </div>
         </div>
       )}

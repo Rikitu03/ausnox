@@ -158,10 +158,12 @@ function PlanState() {
       <p className="plan-state mt-3 flex items-start gap-2 text-[13px]" role="status">
         <f.icon className={cn('size-5 shrink-0', f.color)} aria-hidden />
         <span className="min-w-0">
-          <span className="block">{f.label}</span>
+          <span className="plan-state-full block">{f.label}</span>
+          <span className="plan-state-brief hidden">{f.short}</span>
           {okAssessment.returnMarginS !== null && (
             <span className="block text-fg-2">
-              Return margin <SettlingNumber value={okAssessment.returnMarginS} format={formatMargin} />
+              <span className="plan-state-full">Return margin </span>
+              <SettlingNumber value={okAssessment.returnMarginS} format={formatMargin} />
             </span>
           )}
         </span>
@@ -503,7 +505,7 @@ export function PlannerPanel() {
             </ul>
           </StatusAlert>
         )}
-        <Button variant={deciding ? 'secondary' : 'primary'} size="lg" className="w-full" loading={calculating} onClick={() => useUiStore.getState().calculateMission()}>
+        <Button variant={deciding ? 'secondary' : 'primary'} size="lg" className="planner-go w-full" loading={calculating} onClick={() => useUiStore.getState().calculateMission()}>
           {calculating ? 'Calculating' : hasResults ? 'Recalculate mission' : 'Calculate mission'}
         </Button>
         <PlanState />

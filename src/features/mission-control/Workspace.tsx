@@ -11,7 +11,7 @@ import { useUiStore, VIEWS, type MapView } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
 import { prefersReducedMotion } from '@/utils/motion'
 import { Dock, DOCK_CONTROL_ID, focusDockControl } from './Dock'
-import { detentHeight } from './sheetDetents'
+import { detentHeight, detentHeights } from './sheetDetents'
 
 /** Matches the dock slide in index.css. */
 const DOCK_SLIDE_MS = 360
@@ -35,6 +35,7 @@ export function Workspace({ view }: { view: MapView }) {
   const dock = useUiStore((s) => s.dock[view])
   const detent = useUiStore((s) => s.detent)
   const deciding = useUiStore((s) => s.placementIssue !== null)
+  const placing = useUiStore((s) => s.placement !== null && s.placementIssue === null)
   const setDockOpen = useUiStore((s) => s.setDockOpen)
   const sheeted = !wide && !focusMode
 
@@ -81,11 +82,14 @@ export function Workspace({ view }: { view: MapView }) {
     ? { left: 16, right: 16, top: 12, bottom: 12 }
     : wide
     ? { left: 72, right: 24, top: 24, bottom: 68 }
-    : { left: roomy ? 72 : 12, right: 12, top: roomy ? 24 : 12, bottom: sheeted ? (detent === 'peek' ? 130 : Math.round(window.innerHeight * 0.46)) : 56 }
+    : { left: roomy ? 72 : 12, right: 12, top: roomy ? 24 : 12, bottom: sheeted
+          ? // Above the sheet, and above the legend where there is height to spare for it.
+            (px) => detentHeights(px, deciding)[detent === 'full' ? 'half' : detent] + (px > 500 ? 56 : 12)
+          : 56 }
   const layersInDock = view === 'terrain' && open && dock.tab === 'first' && (wide || detent !== 'peek')
   const placementNote = (
     <div className="pointer-events-auto">
-      <PlacementBanner />
+      <PlacementBanner compact={toolRow} />
     </div>
   )
 
@@ -96,6 +100,7 @@ export function Workspace({ view }: { view: MapView }) {
         className="stage"
         data-detent={sheeted ? detent : undefined}
         data-deciding={deciding || undefined}
+        data-placing={placing || undefined}
         style={{ '--rest': sheeted ? detentHeight(detent, deciding) : '0px' } as CSSProperties}
       >
         <Dock view={view} wide={wide} open={open} />
@@ -144,13 +149,13 @@ export function Workspace({ view }: { view: MapView }) {
           </div>
 
           <div className="pointer-events-none absolute inset-x-16 top-3.5 z-20 flex flex-col items-center gap-2 max-lg:top-16">
-            {wide && placementNote}
+            {wide && !short && placementNote}
             <div className="pointer-events-auto">{is3d ? <ThreeOverlayError /> : <ImageryNotice />}</div>
           </div>
 
           {/* Lower-left: legend and source tags. Lower-right: the selected cell and the pointer readout. */}
           <div className="map-foot">
-            {!wide && placementNote}
+            {(!wide || short) && placementNote}
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="pointer-events-auto flex min-w-0 flex-wrap items-end gap-2">
                 <MapLegend />

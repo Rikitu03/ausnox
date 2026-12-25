@@ -308,17 +308,17 @@ export function CoordinateBar({ className, quiet }: { className?: string; quiet?
 }
 
 /** Instructions while placing. A refused spot is answered in the dock, not over the map. */
-export function PlacementBanner({ className }: { className?: string }) {
+export function PlacementBanner({ compact }: { compact?: boolean }) {
   const target = useUiStore((s) => (s.placementIssue ? null : s.placement))
   const cancel = useUiStore((s) => s.cancelPlacement)
   const openEntry = useUiStore((s) => s.openCoordinateEntry)
   return (
     <div role="status">
       {target && (
-        <div className={cn(float, 'anim-rise flex max-w-[460px] items-center gap-3 p-3 pl-4', className)}>
+        <div className={cn(float, 'anim-rise flex max-w-[460px] items-center', compact ? 'gap-1.5 py-1 pr-1 pl-3' : 'gap-3 p-3 pl-4')}>
           <p className="min-w-0 flex-1 text-[13px]">
             <span className="font-medium">Select a spot on the map for the {TARGET_LABEL[target]}</span>
-            <span className="block text-xs text-fg-2">Any cell with measured terrain at or below the slope limit works. Press Escape to cancel.</span>
+            <span className={compact ? 'sr-only' : 'block text-xs text-fg-2'}> Any cell with measured terrain at or below the slope limit works. Press Escape to cancel.</span>
           </p>
           <Button size="sm" onClick={() => openEntry(target)}>
             Enter coordinates

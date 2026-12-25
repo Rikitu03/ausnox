@@ -18,7 +18,7 @@ async function fits(page: Page) {
   expect(b.x + b.width).toBeLessThanOrEqual(width)
 }
 
-for (const [width, height] of [[390, 844], [768, 1024], [844, 390]] as const) {
+for (const [width, height] of [[390, 844], [390, 664], [360, 640], [768, 1024], [844, 390], [740, 360]] as const) {
   test(`${width} by ${height}: everything needed to decide and calculate is on screen`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
@@ -30,22 +30,26 @@ for (const [width, height] of [[390, 844], [768, 1024], [844, 390]] as const) {
     // Not only laid out: nothing may cover the choice or push it outside its scroll area.
     await expect(use).toBeInViewport({ ratio: 1 })
     await use.click()
-    await expect(page.getByRole('status', { name: 'Mission verdict' })).toBeInViewport()
-    await page.waitForTimeout(300)
+    const verdict = page.getByRole('status', { name: 'Mission verdict' }).getByText('Feasible under selected assumptions')
+    await expect(verdict).toBeInViewport({ ratio: 1 })
+    await page.waitForTimeout(500)
+    await expect(verdict).toBeInViewport({ ratio: 1 })
     await fits(page)
 
     const map = (await page.locator('.map-window').boundingBox())!
     if (height > width) {
       const sheet = (await page.locator('.sheet').boundingBox())!
-      expect(sheet.y - map.y).toBeGreaterThanOrEqual(200)
+      expect(sheet.y - map.y).toBeGreaterThanOrEqual(height > 700 ? 200 : 170)
+      // The terrain is framed in what is left of the map, not shrunk to a thumbnail.
+      expect(await page.evaluate(() => document.querySelector('.leaflet-tile-pane img')!.getBoundingClientRect().height)).toBeGreaterThanOrEqual(120)
       expect(sheet.width).toBeLessThanOrEqual(560)
     } else {
       // A phone on its side has no height to spare, so the panel stands beside the map.
       const dock = (await page.locator('.dock').boundingBox())!
       expect(dock.width).toBeCloseTo(340, -1)
       expect(map.x).toBeGreaterThanOrEqual(dock.x + dock.width - 1)
-      expect(map.width).toBeGreaterThan(400)
-      expect(map.height).toBeGreaterThan(200)
+      expect(map.width).toBeGreaterThan(width - 360)
+      expect(map.height).toBeGreaterThan(width > 800 ? 200 : 170)
     }
   })
 }
@@ -85,4 +89,110 @@ test('the sheet follows a drag, settles at a rest and still opens from the keybo
   await handle.focus()
   await page.keyboard.press('Enter')
   await expect.poll(height).toBe(half)
+})
+
+/** Start late, so the walk ends after its deadline, and stay on Setup. */
+async function startLate(page: Page, hour: string) {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).click()
+  await expect(page.getByRole('status', { name: 'Mission verdict' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Setup' }).click()
+  await page.getByRole('button', { name: /^Walking speed, reserve/ }).click()
+  const start = page.getByRole('spinbutton', { name: /^Mission start/ })
+  await start.fill(hour)
+  await start.press('Enter')
+  await expect(page.locator('.strip-overrun')).toBeAttached()
+  await page.waitForTimeout(500)
+}
+
+for (const [width, height, hour] of [[390, 844, '17'], [360, 640, '17'], [844, 390, '17'], [1440, 900, '21'], [1440, 900, '16.5']] as const) {
+  test(`${width} by ${height}, start ${hour}: a late start is reported beside the field and in full on the strip`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await startLate(page, hour)
+    const said = page.getByRole('tabpanel', { name: 'Mission planner' }).locator('.plan-state')
+    await expect(said).toBeInViewport({ ratio: 1 })
+    await expect(said).toContainText('Infeasible')
+    await expect(said).toContainText('min')
+    const label = (await page.locator('.strip-overrun .strip-label').boundingBox())!
+    const band = (await page.locator('.sky-band').boundingBox())!
+    expect(label.x).toBeGreaterThanOrEqual(band.x)
+    expect(label.x + label.width).toBeLessThanOrEqual(band.x + band.width)
+  })
+}
+
+for (const [width, height] of [[844, 390], [740, 360], [360, 640]] as const) {
+  test(`${width} by ${height}: the terrain can be tapped while placing`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Pick another spot' }).click()
+    await page.waitForTimeout(500)
+    const enter = page.locator('#map-workspace').getByRole('button', { name: 'Enter coordinates' })
+    await expect(enter).toBeInViewport({ ratio: 1 })
+    const open = await page.evaluate(() => {
+      const terrain = document.querySelector('.leaflet-tile-pane img')!.getBoundingClientRect()
+      let hit = 0
+      for (let i = 0; i < 20; i++)
+        for (let j = 0; j < 20; j++) {
+          const el = document.elementFromPoint(terrain.x + ((i + 0.5) / 20) * terrain.width, terrain.y + ((j + 0.5) / 20) * terrain.height)
+          if (el?.closest('.leaflet-container')) hit++
+        }
+      return hit / 400
+    })
+    expect(open).toBeGreaterThan(0.5)
+  })
+}
+
+test('the panel never slides sideways to follow a control', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /^Use nearest usable cell,/ })).toBeVisible()
+  expect(await page.locator('#dock-pages').evaluate((el) => {
+    el.scrollLeft = 40
+    return el.scrollLeft
+  })).toBe(0)
+})
+
+test('a swipe up that starts on the summary strip scrolls the page and leaves the clock alone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).tap()
+  await expect(page.getByRole('status', { name: 'Mission verdict' })).toBeVisible()
+  await page.getByRole('button', { name: 'Summary', exact: true }).tap()
+  const strip = page.locator('.sky-strip-large .sky-field')
+  await strip.scrollIntoViewIfNeeded()
+  const clock = page.getByRole('slider', { name: 'Mission clock' })
+  const before = await clock.inputValue()
+  const from = (await strip.boundingBox())!
+  const cdp = await context.newCDPSession(page)
+  const x = from.x + from.width * 0.5
+  const y = from.y + from.height * 0.5
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 20 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(async () => (await strip.boundingBox())!.y).toBeLessThan(from.y - 60)
+  expect(await clock.inputValue()).toBe(before)
+
+  // A tap still moves it.
+  const now = (await strip.boundingBox())!
+  if (now.y > 60) {
+    await page.touchscreen.tap(now.x + now.width * 0.4, now.y + now.height / 2)
+    await expect(clock).not.toHaveValue(before)
+  }
+  await context.close()
+})
+
+test('after Calculate the strip fills in order', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' })
+  const page = await context.newPage()
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).click()
+  await page.locator('.sky-block').first().waitFor({ state: 'attached' })
+  const delays = await page.evaluate(() =>
+    document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'strip-fill').map((a) => a.effect!.getTiming().delay!),
+  )
+  expect(delays.length).toBeGreaterThan(3)
+  expect([...delays].sort((a, b) => a - b)).toEqual(delays)
+  expect(new Set(delays).size).toBe(delays.length)
+  await context.close()
 })

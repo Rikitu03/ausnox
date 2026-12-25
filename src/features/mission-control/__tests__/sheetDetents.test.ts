@@ -26,4 +26,9 @@ describe('settleDetent', () => {
       expect(h.full).toBeLessThan(stage)
     }
   })
+  it('leaves room at half for the verdict, and for a pending choice, on a short phone', () => {
+    expect(detentHeights(430).half).toBe(250)
+    expect(detentHeights(430, true).half).toBe(330)
+    expect(detentHeights(620).half).toBeCloseTo(620 * 0.52)
+  })
 })

@@ -81,7 +81,7 @@ export function App() {
         <footer className="px-3 pt-0.5 pb-[max(4px,env(safe-area-inset-bottom))] text-center text-xs text-fg-3">
           {/* A phone header has room for the views only, so the two explainers sit down here. */}
           {!roomy && (
-            <div className="flex justify-center gap-2">
+            <div className="-mt-2 -mb-2.5 flex justify-center gap-2">
               <SimulatedMission />
               <HelpButton />
             </div>

@@ -26,6 +26,22 @@ describe('SettlingNumber', () => {
     expect(spoken()).toBe(formatMargin(null))
     expect(drawn()).toBe(formatMargin(null))
   })
+  it('drops the old figure when a value that has already moved becomes unknown', async () => {
+    const { rerender } = render(show(3600))
+    rerender(show(7200))
+    await waitFor(() => expect(drawn()).toBe(formatMargin(7200)))
+    rerender(show(null))
+    expect(drawn()).toBe(formatMargin(null))
+    await new Promise((r) => setTimeout(r, 60))
+    expect(drawn()).toBe(formatMargin(null))
+  })
+  it('drops the old figure when a value becomes unknown halfway', async () => {
+    const { rerender } = render(show(3600))
+    rerender(show(7200))
+    rerender(show(null))
+    await new Promise((r) => setTimeout(r, 60))
+    expect(drawn()).toBe(formatMargin(null))
+  })
 })
 
 describe('tween', () => {

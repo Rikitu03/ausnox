@@ -1,5 +1,5 @@
 import L from 'leaflet'
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { ImageOverlay, MapContainer, Marker, Pane, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import { useActiveResults } from '@/hooks/useActiveResults'
 import { useSimulationSnapshot } from '@/hooks/useSimulation'
@@ -61,7 +61,8 @@ export interface MapPadding {
   left: number
   right: number
   top: number
-  bottom: number
+  /** A function gets the height of the map, for a cover sized as a share of it. */
+  bottom: number | ((mapPx: number) => number)
 }
 
 /** Ground metres per pixel east-west at the map centre, measured with the Mars radius. */
@@ -123,6 +124,10 @@ function Controller({ padding }: { padding: MapPadding }) {
   useEffect(() => {
     paddingRef.current = padding
   })
+  const paddingNow = useCallback(() => {
+    const { bottom, ...rest } = paddingRef.current
+    return { ...rest, bottom: typeof bottom === 'number' ? bottom : bottom(map.getSize().y) }
+  }, [map])
   useEffect(() => {
     const container = map.getContainer()
     if (!container.clientWidth || !container.clientHeight) return
@@ -132,7 +137,7 @@ function Controller({ padding }: { padding: MapPadding }) {
       if (!p) return
       // Centre it in the part of the map that nothing covers, such as the area above a raised sheet.
       const zoom = Math.max(map.getZoom(), 16)
-      const { left, right, top, bottom } = paddingRef.current
+      const { left, right, top, bottom } = paddingNow()
       const shift = L.point(right - left, bottom - top).divideBy(2)
       map.setView(map.unproject(map.project(p, zoom).add(shift), zoom), zoom, { animate: !prefersReducedMotion() })
       return
@@ -141,10 +146,10 @@ function Controller({ padding }: { padding: MapPadding }) {
     const sw = ll({ x: 0, y: 0 })
     const ne = ll({ x: manifest.grid.widthM, y: manifest.grid.heightM })
     if (!sw || !ne) return
-    const { left, right, top, bottom } = paddingRef.current
+    const { left, right, top, bottom } = paddingNow()
     map.fitBounds([sw, ne], { paddingTopLeft: [left, top], paddingBottomRight: [right, bottom], animate: false })
     measureScale(map)
-  }, [map, manifest, focus])
+  }, [map, manifest, focus, paddingNow])
 
   const toGrid = (e: L.LeafletMouseEvent) => services.terrain.fromGeo({ lonEast: e.latlng.lng, latNorth: e.latlng.lat })
 

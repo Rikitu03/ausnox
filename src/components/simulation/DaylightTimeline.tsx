@@ -1,10 +1,11 @@
-import { useRef, type CSSProperties, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import { useActiveResults } from '@/hooks/useActiveResults'
 import { useSimulationSnapshot } from '@/hooks/useSimulation'
 import { useSolarDay } from '@/hooks/useSolarDay'
 import { MARS_HOUR_SECONDS } from '@/services'
 import { useMissionStore } from '@/stores/missionStore'
 import { useSimStore } from '@/stores/simStore'
+import { isRevealing } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
 import { formatDuration, formatLtst } from '@/utils/format'
 import { skyGradient, stripBlocks, sunAt, type StripBlock } from './sky'
@@ -34,6 +35,15 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
   const simS = useSimStore((s) => s.simS)
   const endS = useSimStore((s) => s.endS)
   const band = useRef<HTMLDivElement>(null)
+  const lane = useRef<HTMLDivElement>(null)
+  // Straight after Calculate the blocks fill in the order of the walk (strip-fill in index.css).
+  useLayoutEffect(() => {
+    const el = lane.current
+    if (!el || !okAssessment || !isRevealing()) return
+    delete el.dataset.fill
+    void el.offsetWidth
+    el.dataset.fill = ''
+  }, [okAssessment])
 
   const sun = day ? sunAt(day, snapshot.ltstHours) : null
   // Results that no longer match the inputs stay visible but faded, as the routes on the map do.
@@ -49,6 +59,8 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
         : ' No mission plan to show.')
     : ''
 
+  // Where a finger landed, until it has clearly moved along the strip. It may be starting to scroll the page.
+  const landed = useRef<{ x: number; y: number } | null>(null)
   const move = (e: PointerEvent) => {
     if (endS <= 0 || !band.current) return
     const rect = band.current.getBoundingClientRect()
@@ -63,9 +75,20 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
         onPointerDown={(e) => {
           if (e.button !== 0 || endS <= 0) return
           e.currentTarget.setPointerCapture(e.pointerId)
+          landed.current = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY } : null
+          if (!landed.current) move(e)
+        }}
+        onPointerMove={(e) => {
+          if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) return
+          if (landed.current) {
+            const along = Math.abs(e.clientX - landed.current.x)
+            if (along < 6 || along <= Math.abs(e.clientY - landed.current.y)) return
+            landed.current = null
+          }
           move(e)
         }}
-        onPointerMove={(e) => e.currentTarget.hasPointerCapture?.(e.pointerId) && move(e)}
+        // A finger that lifts without moving is a tap. One that scrolled ends in a cancel instead.
+        onPointerUp={(e) => e.pointerType === 'touch' && move(e)}
       >
         <input
           type="range"
@@ -95,13 +118,13 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
               <span className="rounded-md bg-surface px-2 py-0.5">Daylight window unknown</span>
             </p>
           )}
-          <div className={cn('sky-lane', !current && 'opacity-45')} aria-hidden>
+          <div ref={lane} className={cn('sky-lane', !current && 'opacity-45')} aria-hidden>
             {blocks.map((b, i) => (
               <span
                 key={`${i}-${b.kind}`}
                 data-block={b.kind}
                 className={cn('sky-block', BLOCK_STYLE[b.kind])}
-                style={{ left: percent(b.left), width: percent(b.width), '--i': i } as CSSProperties}
+                style={{ left: percent(b.left), width: percent(b.width), '--i': i, '--end': b.left + b.width, '--start': planStart / 24 } as CSSProperties}
               >
                 {b.label && <StripLabel text={b.label} />}
               </span>
@@ -111,11 +134,11 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
         <span className="sky-cursor" style={{ left: percent(Math.min(1, snapshot.ltstHours / 24)) }} aria-hidden />
         {sun && <span className="sky-sun" style={{ left: percent(sun.x), '--y': sun.y, opacity: sun.up ? 1 : 0 } as CSSProperties} aria-hidden />}
       </div>
-      <div className="relative mt-0.5 h-4 text-xs leading-4 text-fg-2" aria-hidden>
+      <div className="@container relative mt-0.5 h-4 text-xs leading-4 text-fg-2" aria-hidden>
         {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
           <span
             key={h}
-            className={cn('absolute', h === 24 ? '-translate-x-full' : h > 0 && '-translate-x-1/2', h % 6 !== 0 && (large ? 'max-sm:hidden' : 'max-xl:hidden'), !large && h % 12 !== 0 && 'max-sm:hidden')}
+            className={cn('absolute', h === 24 ? '-translate-x-full' : h > 0 && '-translate-x-1/2', h % 6 !== 0 && (large ? 'max-sm:hidden' : 'max-xl:hidden'), !large && h % 12 !== 0 && '@max-[240px]:hidden')}
             style={{ left: percent(h / 24) }}
           >
             {String(h).padStart(2, '0')}:00
