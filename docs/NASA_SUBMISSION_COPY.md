@@ -123,8 +123,7 @@ These fields can also carry tool/source credits, per the owner's form instructio
 | Radix UI | https://www.radix-ui.com/ |
 | Recharts | https://recharts.org/ |
 | Lucide icons | https://lucide.dev/ |
-| Instrument Sans / Fontsource | https://github.com/Instrument/instrument-sans |
-| IBM Plex Mono / Fontsource | https://github.com/IBM/plex |
+| Geologica / Fontsource | https://github.com/monokromskriftforlag/geologisk |
 | Fontsource — self-hosted font packages | https://fontsource.org/ |
 | class-variance-authority | https://cva.style/ |
 | clsx | https://github.com/lukeed/clsx |
