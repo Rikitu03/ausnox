@@ -67,6 +67,8 @@ The owner confirms the candidate is **not yet uploaded to YouTube**. Public acce
 
 The supplied 2026 form requires visible SI watermarks for generated images/video, descriptive text and metadata acknowledgment for generated audio/code/data, and prohibits SI-generated content using, containing or modifying NASA branding/design elements (including logos, flags and mission identifiers). Factual data/mission credits must not imply endorsement. Sampled film frames show no NASA insignia; a full branding review remains required before submission.
 
+**2026-12-25 redesign.** Anthropic Claude Code planned and implemented the Mars sky interface: layout, styling, motion, interface tests and these document updates. The owner chose the direction and approved the design and plan before it was built. No scientific code, terrain data or result changed. No generated images are used in the interface; its sky gradients are CSS and are labelled decorative. Both videos above predate the redesign and show the previous interface.
+
 ## G. Human involvement
 
 The owner supplied the brief, named the AI tools, authorized MIT for original project code during this audit and later submitted the 25-second short film as the project demonstration. Frontend records describe a user-supplied Figma reference; production records describe team direction. These facts do not establish human review of every generated line, dataset, frame or narration cue. Historical automated/browser checks are evidence of executed checks, not proof of independent scientific peer review. Rights-holder assent, final listening/viewing, term acceptance and submission remain human actions.

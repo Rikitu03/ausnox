@@ -4,7 +4,7 @@ Branch: `feat/3d-jezero-explorer`, based on freshly fetched `origin/main` at `a9
 
 ## Feature and dependencies
 
-The existing Mission Control, Terrain and Simulation workspaces use the original **cube icon** beneath the layer control to toggle 3D. It lights up in copper while 3D is active; clicking it again returns to 2D. The button exposes its state through `aria-pressed` and supports Enter/Space. There is no separate 2D/3D selector. The views share one loaded DEM, mission configuration, pair of route-mode results, assessments and simulated clock. The feature does not introduce another route planner or clock.
+The Plan, Terrain and Simulate workspaces use the **3D** button beneath the layer control to toggle 3D. It turns blue while 3D is active; clicking it again returns to 2D. The button exposes its state through `aria-pressed` and supports Enter/Space. There is no separate 2D/3D selector. The views share one loaded DEM, mission configuration, pair of route-mode results, assessments and simulated clock. The feature does not introduce another route planner or clock.
 
 Added exact versions: `three` **0.187.0**, `@types/three` **0.187.0**, `@playwright/test` **1.65.1** (development only). Existing React **19.3.1**, TypeScript **6.0.3**, Vite **8.3.8**, Zustand **5.1.0** and `@ausnox/scientific-engine` **0.1.0** remain in use. Three.js is MIT licensed; Playwright is Apache-2.0. AI-assisted implementation: OpenAI Codex.
 
@@ -137,7 +137,7 @@ These are short measurements on one integrated GPU, not a broad device certifica
 
 The toolbar revision restores the original cube icon under Layers, removes the separate view selector and uses a flat copper active fill. Mouse click, Enter and Space toggle the same shared view state; `aria-pressed` follows both directions and renderer fallback. The existing state-preservation test now exercises the actual toolbar toggle, and Playwright confirms that the old selector is absent. Production screenshots were refreshed. Additional review at 1440, 768 and 390 px confirmed the active/inactive control and 44 px touch targets; the existing dense phone map/marker layout is outside this component change. Design-taste source lint returned **0 FAIL / 0 WARN** for the changed UI files. Its standalone browser inspector timed out at `Page.enable` on both installed Chromium variants, so visual review used the working Playwright browser and screenshots instead; no inspector pass is claimed.
 
-Screenshots are real production-browser captures in `screenshots/3d/`:
+Screenshots are real production-browser captures in `screenshots/3d/`, refreshed on 2026-12-25 for the Mars sky interface with software rendering (the measurements above are the original ones):
 
 1. `01-2d-mission-control.png`
 2. `02-3d-overview.png`

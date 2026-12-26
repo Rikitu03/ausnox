@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HelpDialog, TopBar } from '@/components/layout/TopBar'
+import { HelpButton, HelpDialog, SimulatedMission, TopBar } from '@/components/layout/TopBar'
 import { Logo } from '@/components/layout/primitives'
 import { CoordinateEntryDialog } from '@/components/map/MapChrome'
 import { ProvenanceDrawer } from '@/components/provenance/Provenance'
@@ -7,8 +7,8 @@ import { TooltipProvider } from '@/components/ui/overlay'
 import { SourcesView } from '@/features/data-sources/SourcesView'
 import { Workspace } from '@/features/mission-control/Workspace'
 import { SummaryView } from '@/features/mission-summary/SummaryView'
+import { useIsRoomy } from '@/hooks/useMediaQuery'
 import { useSimulationClock } from '@/hooks/useSimulation'
-import { MISSION_DISCLAIMER } from '@ausnox/scientific-engine'
 import { dataMode } from '@/services'
 import { useDataStore } from '@/stores/dataStore'
 import { useMissionStore } from '@/stores/missionStore'
@@ -33,7 +33,7 @@ function BootScreen() {
     <div className="grid h-full place-items-center" role="status">
       <div className="flex flex-col items-center gap-4 text-fg-2">
         <Logo className="size-8 text-fg" />
-        <p className="text-[13px]">Loading terrain and map layers</p>
+        <p className="text-[13px]">Loading the map</p>
         <div className="h-0.5 w-40 overflow-hidden rounded-full bg-raised">
           <div className="h-full w-1/3 rounded-full bg-fg-2 [animation:boot_1.1s_var(--ease-out)_infinite_alternate]" />
         </div>
@@ -46,6 +46,7 @@ function BootScreen() {
 export function App() {
   const boot = useDataStore((s) => s.boot)
   const view = useUiStore((s) => s.view)
+  const roomy = useIsRoomy()
   useSimulationClock()
 
   useEffect(() => {
@@ -60,12 +61,12 @@ export function App() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      <div className="flex h-dvh flex-col">
+      <div className="app">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[2000] focus:rounded-ctl focus:bg-fg focus:px-3 focus:py-2 focus:text-bg">
           Skip to content
         </a>
         <TopBar />
-        <main id="main" className="min-h-0 flex-1">
+        <main id="main" className="min-h-0">
           {boot === 'loading' ? (
             <BootScreen />
           ) : view === 'summary' ? (
@@ -76,11 +77,16 @@ export function App() {
             <Workspace view={view} />
           )}
         </main>
-        <footer className="flex min-h-7 shrink-0 items-center justify-center border-t border-line px-3 py-1 text-center text-xs text-fg-3">
-          <p>
-            {dataMode === 'mock'
-              ? 'Educational Marswalk planning simulation. Terrain shown is illustrative demo data, not NASA or USGS data. Mission constraints are illustrative. Not for operational navigation'
-              : MISSION_DISCLAIMER}
+        <footer className="px-3 pt-0.5 pb-[max(4px,env(safe-area-inset-bottom))] text-center text-xs text-fg-3">
+          {/* A phone header has room for the views only, so the two explainers sit down here. */}
+          {!roomy && (
+            <div className="-mt-2 -mb-2.5 flex justify-center gap-2">
+              <SimulatedMission />
+              <HelpButton />
+            </div>
+          )}
+          <p className="py-0.5 leading-4">
+            {dataMode === 'mock' ? 'A learning tool on invented ground. Not for operational navigation' : 'A learning tool with example limits. Not for operational navigation'}
           </p>
         </footer>
         <ProvenanceDrawer />

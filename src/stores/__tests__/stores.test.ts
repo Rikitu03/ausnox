@@ -30,7 +30,7 @@ describe('mission store', () => {
     await useMissionStore.getState().calculate()
     const s = useMissionStore.getState()
     expect(s.status).toBe('idle')
-    expect(s.issues.map((i) => i.message)).toEqual(['Set a habitat location', 'Set a science destination'])
+    expect(s.issues.map((i) => i.message)).toEqual(['Set a habitat location', 'Set a destination'])
   })
 
   it('marks results stale on edit, then recalculates with the new inputs', async () => {
@@ -97,7 +97,7 @@ describe('mission store', () => {
     expect(useMissionStore.getState().loadDemo()).toMatchObject({ status: 'needs-destination', check: { ok: false, problem: 'unavailable' } })
     expect(useMissionStore.getState().config.destination).toBeNull()
     await useMissionStore.getState().calculate()
-    expect(useMissionStore.getState().issues[0]!.message).toMatch(/terrain data is not loaded/i)
+    expect(useMissionStore.getState().issues[0]!.message).toMatch(/ground data has not loaded/i)
     expect(useMissionStore.getState().routes).toEqual({})
   })
 })
@@ -155,7 +155,7 @@ describe('placement', () => {
     useUiStore.getState().confirmSnap()
     expect(useMissionStore.getState().config.destination).toMatchObject({
       position: issue.snap,
-      label: 'Steep target (nearest usable cell)',
+      label: 'Steep target (nearest usable spot)',
       waypointId: 'wp-steep',
       durationMin: 25,
     })
@@ -174,7 +174,7 @@ describe('placement', () => {
       expect(useMissionStore.getState().config.destination).toBeNull()
       expect(useUiStore.getState().placementIssue).toMatchObject({ target: 'destination', validity: 'nodata' })
       useUiStore.getState().confirmSnap()
-      expect(useMissionStore.getState().config.destination?.label).toBe('Unusable sample target (nearest usable cell)')
+      expect(useMissionStore.getState().config.destination?.label).toBe('Unusable sample target (nearest usable spot)')
       await settle()
       expect(useMissionStore.getState()).toMatchObject({ isDemo: true, sampleDestinationPending: false })
       expect(useMissionStore.getState().routes.shortest?.status).toBe('ok')

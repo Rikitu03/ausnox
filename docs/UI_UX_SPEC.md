@@ -1,5 +1,5 @@
 # AUSNOX — UI/UX SPECIFICATION AND FIGMA HANDOFF
-Version: 1.0 | 2026-11-14 | Source design **not yet inspected**
+Version: 1.1 | 2026-12-25 | Source design **not yet inspected**. Section 9 records the interface as built; where it differs from the earlier direction in sections 2 and 3, section 9 applies
 
 ## 1. Design authority
 
@@ -11,7 +11,7 @@ Fable is authorized to redesign freely for clarity, usability and responsive beh
 
 Primary persona is a **mission-control planner**, not a literal astronaut HUD. The interface should communicate real science, planning decisions and uncertainty with minimum distraction. Desktop-first at ~1280–1440px with a tablet layout at ~768–1024px. At narrower widths offer map/panels as tabs/sheets, not unreadable miniature dashboards.
 
-Visual direction: graphite/dark neutral background, copper/amber Mars accents, a consistent contrast-safe route color distinct from danger status, modest movement, responsive typography, readable graphs. Avoid all-orange surfaces, decorative fake telemetry, and dense sci-fi ornamentation. Reduced-motion users must see no critical information only through animations.
+Visual direction (superseded by section 9): graphite/dark neutral background, copper/amber Mars accents, a consistent contrast-safe route color distinct from danger status, modest movement, responsive typography, readable graphs. Avoid all-orange surfaces, decorative fake telemetry, and dense sci-fi ornamentation. Reduced-motion users must see no critical information only through animations.
 
 ## 3. Required screens / states
 
@@ -81,3 +81,18 @@ Fable should:
 7. Verify map legend and provenance are always discoverable; put advanced assumptions behind deliberate reveal.
 
 The UI spec is behavior-first and intentionally **does not** assert any unseen Figma-specific colors, artboards or interactions.
+
+## 9. Interface as built: Mars sky (2026-12-25)
+
+Approved design: [superpowers/specs/2026-12-25-mars-sky-redesign-design.md](superpowers/specs/2026-12-25-mars-sky-redesign-design.md). It opens dark, with a dark and light switch at the top right (2026-12-26). Behaviour in sections 4 and 5 still applies. The wording in section 7 is now the exact wording behind a tap; screens lead with the plain words described below.
+
+- **Themes.** Dark is the default and light is a soft grey, never white. The choice is remembered on the device and set before the first paint. The map, 3D scene and charts follow it. Dark mode dims the map pictures and the sky strip.
+- **Colour.** Tokens for both themes live in `src/index.css` and are mirrored for the map, 3D scene and charts in `src/theme/palette.ts`; a test keeps the two equal. Dusk blue means selected and outbound, ink means return, hematite means science. Red, amber and green are status only, always with an icon or a word. In both themes text contrast is at least 4.5:1 and control outlines 3:1 (tested).
+- **Words.** Written for people with no background in space or maps: a few bold words, then one short line (`Points` in `primitives.tsx`), never a paragraph. "Time to spare" is the return margin, "spot" is a cell, "Mars time" is local true solar time. The engine's exact findings, methods, citations and limits stay in disclosures such as "Exact finding" and "Technical details" (`src/utils/plain.ts` maps one to the other). `tests/browser/copy.spec.ts` fails on jargon or on any piece over 130 characters. Both verdict wordings are shown together, and nothing calls a walk safe.
+- **Type.** Geologica Variable, self-hosted. Figures are tabular. No monospaced face.
+- **Views.** Plan, Terrain, Simulate, Summary, Sources. The addresses are unchanged (`#/control`, `#/terrain`, `#/simulation`, `#/summary`, `#/sources`).
+- **One mission panel with two tabs**: Setup and Result in Plan, Layers and Surface in Terrain, Playback and Timeline in Simulate. It stands beside the map from 1024 px and on phones held sideways, and is a draggable sheet with three heights otherwise. Hiding it never moves the ground under the markers.
+- **Daylight strip.** The whole Mars day under the map: twilight, sunrise, the planned walk, the time to spare and the reserve. It is also the clock's scrubber, with a keyboard slider and a text description. Sky colours are decorative.
+- **Refused placement** is answered in the panel with the reason and "Use nearest usable spot". Nothing moves until it is chosen.
+- **Summary and Sources** are open sections under rules, not cards. Summary leads with the margin, then the day.
+- **Motion.** One moment is choreographed: after Calculate the route draws, the margin settles and the strip fills. The value is complete for screen readers from the start. Everything else answers an action in under 0.4 s. With reduced motion there are no transitions, and the final state shows at once.

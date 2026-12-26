@@ -7,12 +7,12 @@ import { cn } from '@/utils/cn'
 export type BadgeKind = ProvenanceKind | 'illustrative'
 
 export const KIND_META: Record<BadgeKind, { label: string; icon: LucideIcon; meaning: string }> = {
-  observed: { label: 'Observed', icon: Eye, meaning: 'Measured by a NASA or USGS instrument, from a documented product' },
-  derived: { label: 'Derived', icon: Sigma, meaning: 'Computed from observed data or from published astronomical equations' },
-  simulated: { label: 'Simulated', icon: FlaskConical, meaning: 'A hypothetical assumption or its consequence. Not a measurement' },
-  historical: { label: 'Historical', icon: History, meaning: 'Recorded at a known past time and place. Not a forecast' },
-  unknown: { label: 'Unknown', icon: CircleHelp, meaning: 'Missing, invalid, outside coverage or not supported' },
-  illustrative: { label: 'Illustrative', icon: CircleDashed, meaning: 'Synthetic demo data standing in until the real dataset or model is integrated' },
+  observed: { label: 'Measured', icon: Eye, meaning: 'By a NASA or USGS instrument' },
+  derived: { label: 'Calculated', icon: Sigma, meaning: 'Worked out from measurements or published formulas' },
+  simulated: { label: 'Simulated', icon: FlaskConical, meaning: 'An example value chosen for this app' },
+  historical: { label: 'Historical', icon: History, meaning: 'Recorded in the past. Not a forecast' },
+  unknown: { label: 'Unknown', icon: CircleHelp, meaning: 'Missing, or outside the mapped area' },
+  illustrative: { label: 'Illustrative', icon: CircleDashed, meaning: 'Invented, standing in for real data' },
 }
 
 const records = () => services.mapData.listProvenance()
@@ -39,10 +39,10 @@ type Integration = ProvenanceRecord['integration']
  * scientific classification badge (dot and plain words, no border) so the two are never confused.
  */
 export const STATUS_META: Record<Integration, { label: string; dot: string; meaning: string }> = {
-  integrated: { label: 'In use', dot: 'bg-ok', meaning: 'Downloaded, checked and wired into this build' },
-  'demo-stand-in': { label: 'Stand-in', dot: 'bg-warn', meaning: 'Synthetic demo data is shown until the real source is integrated' },
-  unavailable: { label: 'Unavailable', dot: 'bg-bad', meaning: 'Integrated, but could not be reached in this session' },
-  planned: { label: 'Planned', dot: 'border border-fg-3 bg-transparent', meaning: 'Named for a later phase. Not ingested and not shown' },
+  integrated: { label: 'In use', dot: 'bg-ok', meaning: 'Used in this app' },
+  'demo-stand-in': { label: 'Stand-in', dot: 'bg-warn', meaning: 'Invented data is shown instead' },
+  unavailable: { label: 'Unavailable', dot: 'bg-bad', meaning: 'Could not be reached right now' },
+  planned: { label: 'Planned', dot: 'border border-fg-3 bg-transparent', meaning: 'For later. Not used yet' },
 }
 
 export function StatusPill({ status, className }: { status: Integration; className?: string }) {
@@ -144,7 +144,7 @@ export function ProvenanceDrawer() {
       open={id !== null}
       onOpenChange={(o) => !o && open(null)}
       title={record?.title ?? 'Source not found'}
-      description="Where this comes from and what it can and cannot tell you"
+      description="Where this comes from, and its limits"
     >
       {record ? (
         <RecordDetails record={record} />
@@ -159,7 +159,7 @@ export function ProvenanceDrawer() {
         }}
         className="mt-6 text-[13px] text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-fg"
       >
-        All data sources and methods
+        See all sources
       </button>
     </Sheet>
   )

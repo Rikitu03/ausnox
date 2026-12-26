@@ -91,7 +91,7 @@ export function createMockMission(): MissionService {
           if (science > 0) {
             phases.push({ kind: 'science', label: `Science at ${wp.label}`, startS: t, endS: t + science, fromDistanceM: null, toDistanceM: null })
             t += science
-            events.push({ atS: t, kind: 'science-complete', label: `Science complete at ${wp.label}` })
+            events.push({ atS: t, kind: 'science-complete', label: `Done at ${wp.label}` })
           }
         })
         phases.push({
@@ -139,11 +139,11 @@ export function createMockMission(): MissionService {
       let returnMarginS: number | null = null
       if (totalMissionS !== null && windowEndS !== null) {
         returnMarginS = windowEndS - totalMissionS - reserveS
-        events.push({ atS: windowEndS - reserveS, kind: 'reserve-starts', label: 'Reserve begins' })
+        events.push({ atS: windowEndS - reserveS, kind: 'reserve-starts', label: 'Your reserve begins' })
         events.push({
           atS: windowEndS,
           kind: 'window-ends',
-          label: windowLimitedBy === 'sunset' ? 'Geometric sunset' : 'Maximum EVA duration reached',
+          label: windowLimitedBy === 'sunset' ? 'Sunset' : 'Time limit reached',
         })
         const limit = windowLimitedBy === 'sunset' ? 'sunset' : 'the maximum EVA duration'
         if (returnMarginS < 0) {

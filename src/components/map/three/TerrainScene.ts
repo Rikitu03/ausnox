@@ -1,16 +1,20 @@
 import {
   AmbientLight, BoxGeometry, BufferGeometry, Color, ConeGeometry, DirectionalLight, ExtrudeGeometry, Group,
-  Line, LineBasicMaterial, LineDashedMaterial, Mesh, MeshBasicMaterial, PerspectiveCamera,
+  Line, LineDashedMaterial, Mesh, MeshBasicMaterial, PerspectiveCamera,
   Plane, Raycaster, Scene, Shape, SphereGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
+import { Line2 } from 'three/addons/lines/Line2.js'
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { services, type GridCoord, type TerrainManifest, type TerrainRaster } from '@/services'
 import { useDataStore } from '@/stores/dataStore'
 import { useMapStore } from '@/stores/mapStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { useSimStore } from '@/stores/simStore'
 import { useUiStore, type PlacementMeta } from '@/stores/uiStore'
+import { currentPalette, useThemeStore } from '@/theme/themeStore'
 import { snapshotAt } from '@/utils/simulation'
 import { createTerrainFrame, focusBounds, surfacePath, type WorldPoint } from './TerrainCoordinates'
 import { createTerrainMaterial } from './TerrainMaterial'
@@ -44,7 +48,9 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
   const cleanup: (() => void)[] = []
   try {
     const scene = new Scene()
-    scene.background = new Color('#171716')
+    // A dusty sky, for looks only. No fog: it would wash out the slope and elevation colours with distance.
+    let colors = currentPalette()
+    scene.background = new Color(colors.sand)
     renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
     const gpu = renderer
     gpu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
@@ -75,9 +81,16 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     controls.screenSpacePanning = false
     controls.listenToKeyEvents(canvas)
 
-    const ambient = new AmbientLight('#fff3e5', 1.4)
-    const sun = new DirectionalLight('#fff4df', 2.2)
+    const ambient = new AmbientLight('#fff3e5')
+    const sun = new DirectionalLight('#fff4df')
     sun.position.set(-800, 1000, -650)
+    /** Lit relief dims with the page. Slope and elevation colours are unlit, so they always match their key. */
+    const light = () => {
+      const dark = useThemeStore.getState().theme === 'dark'
+      ambient.intensity = dark ? 0.75 : 1.3
+      sun.intensity = dark ? 1.35 : 2.1
+    }
+    light()
     scene.add(ambient, sun) // illustrative cartographic lighting, not modeled solar illumination
     let surface = createTerrainMaterial(manifest, raster, activeSurface(useUiStore.getState().overlays))
     cleanup.push(() => surface.dispose())
@@ -90,17 +103,21 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     const routes = new Group(), markers = new Group(), guides = new Group()
     scene.add(routes, markers, guides)
     cleanup.push(() => { disposeObjects(routes); disposeObjects(markers); disposeObjects(guides) })
-    // Simulated astronaut: a blue navigation arrow with a white rim, lying on the surface and
+    // Simulated astronaut: a blue navigation arrow with a rim, lying on the surface and
     // pointing along the direction of travel.
     const walker = new Group()
     const arrow = (scale: number, color: string, order: number) => {
       const shape = new Shape().moveTo(0, 16 * scale).lineTo(12 * scale, -12 * scale).lineTo(0, -5 * scale).lineTo(-12 * scale, -12 * scale).closePath()
       const geometry = new ExtrudeGeometry(shape, { depth: 4, bevelEnabled: false }).rotateX(-Math.PI / 2)
-      const m = new Mesh(geometry, new MeshBasicMaterial({ color, depthTest: false }))
+      const m = new Mesh(geometry, new MeshBasicMaterial({ color, depthTest: false, transparent: true }))
       m.renderOrder = order
       return m
     }
-    walker.add(arrow(1.3, '#ffffff', 6), arrow(1, '#2f7cf6', 7))
+    const paintWalker = () => {
+      disposeObjects(walker)
+      walker.add(arrow(1.3, colors.halo, 6), arrow(1, colors.dusk, 7))
+    }
+    paintWalker()
     walker.visible = false
     scene.add(walker)
     cleanup.push(() => disposeObjects(walker))
@@ -189,14 +206,23 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     canvas.addEventListener('keydown', key)
     cleanup.push(() => canvas.removeEventListener('keydown', key))
 
-    const line = (points: WorldPoint[], color: string, dashed = false, faint = false) => {
-      const geometry = new BufferGeometry().setFromPoints(points.map(vector))
-      const options = { color, depthTest: false, transparent: true, opacity: faint ? 0.35 : 1 }
-      const material = dashed ? new LineDashedMaterial({ ...options, dashSize: 9, gapSize: 7 }) : new LineBasicMaterial(options)
-      const l = new Line(geometry, material)
+    const guide = (points: WorldPoint[], color: string, opacity: number) => {
+      const material = new LineDashedMaterial({ color, depthTest: false, transparent: true, opacity, dashSize: 9, gapSize: 7 })
+      const l = new Line(new BufferGeometry().setFromPoints(points.map(vector)), material)
       l.computeLineDistances()
-      l.renderOrder = dashed ? 4 : 3
+      l.renderOrder = 2
       return l
+    }
+    /** A route line of constant screen width, drawn over a casing like the one on the 2D map. */
+    const routeLine = (points: WorldPoint[], color: string, { dashed = false, width = 4, opacity = 1 } = {}) => {
+      const geometry = new LineGeometry().setPositions(points.flatMap((p) => [p.x, p.y, p.z]))
+      const options = { depthTest: false, transparent: true, opacity }
+      const casing = new Line2(geometry, new LineMaterial({ ...options, color: colors.halo, linewidth: width + 3.5 }))
+      const core = new Line2(geometry, new LineMaterial({ ...options, color, linewidth: width, dashed, dashSize: 11, gapSize: 9 }))
+      core.computeLineDistances()
+      casing.renderOrder = 3
+      core.renderOrder = 4
+      return [casing, core]
     }
     const pickPoint = (point: GridCoord, meta?: PlacementMeta) => {
       const ui = useUiStore.getState()
@@ -205,9 +231,10 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     }
     const marker = (point: GridCoord, label: string, kind: 'habitat' | 'destination' | 'stop' | 'target' | 'inspect' | 'snap', meta?: PlacementMeta, showLabel = true) => {
       const w = frame.surface(point, 2)
-      const color = kind === 'destination' ? '#d98a4e' : kind === 'inspect' || kind === 'snap' ? '#e3bb5c' : kind === 'target' ? '#9aa7aa' : '#ece6da'
+      const color = kind === 'destination' || kind === 'target' ? colors.hematite : colors.ink
       const geometry = kind === 'habitat' ? new BoxGeometry(13, 13, 13) : kind === 'destination' ? new ConeGeometry(9, 23, 10) : new SphereGeometry(kind === 'target' ? 4 : 6, 10, 8)
-      const m = new Mesh(geometry, new MeshBasicMaterial({ color, depthTest: false, wireframe: kind === 'stop' || kind === 'target' || kind === 'snap' }))
+      // Transparent only so it is drawn after the routes, which are transparent too.
+      const m = new Mesh(geometry, new MeshBasicMaterial({ color, depthTest: false, transparent: true, wireframe: kind === 'stop' || kind === 'target' || kind === 'snap' }))
       m.position.copy(vector(w)).add(new Vector3(0, 9, 0))
       m.renderOrder = 5
       markers.add(m)
@@ -224,6 +251,7 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
       }
       const tag = new CSS2DObject(button)
       tag.position.copy(vector(w)).add(new Vector3(0, 24, 0))
+      tag.center.set(0.5, 1.5) // clear of the marker, whatever the zoom
       markers.add(tag)
     }
 
@@ -263,20 +291,21 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
         const inbound = surfacePath(result.route.inbound.path, frame, manifest.grid.cellSizeM, 1)
         routeVertices = outbound.length + inbound.length
         const stale = mission.stale || mission.status !== 'done'
-        routes.add(line(outbound, '#7ed3de', false, stale), line(inbound, '#ece6da', true, stale))
+        const opacity = stale ? 0.35 : 1
+        routes.add(...routeLine(outbound, colors.dusk, { opacity }), ...routeLine(inbound, colors.ink, { dashed: true, width: 3.5, opacity }))
       })
       if (ui.compare) {
         const other = mission.routes[mission.config.routeMode === 'shortest' ? 'lower-slope' : 'shortest']
-        if (other?.status === 'ok') attempt(() => routes.add(line(surfacePath(other.route.outbound.path, frame, manifest.grid.cellSizeM), '#7ed3de', true, true), line(surfacePath(other.route.inbound.path, frame, manifest.grid.cellSizeM), '#ece6da', true, true)))
+        if (other?.status === 'ok') attempt(() => routes.add(...[other.route.outbound, other.route.inbound].flatMap((leg) => routeLine(surfacePath(leg.path, frame, manifest.grid.cellSizeM), colors.ink2, { dashed: true, width: 2, opacity: 0.6 }))))
       }
       canvas.dataset.routeVertices = String(routeVertices)
       const c = mission.config
       if (ui.features.waypoints) for (const wp of useDataStore.getState().waypoints) attempt(() => marker(wp.position, wp.title, 'target', { label: wp.title, waypointId: wp.id, durationMin: wp.suggestedDurationMin }, c.destination?.waypointId !== wp.id && !c.stops.some((s) => s.waypointId === wp.id)))
-      if (c.habitat) attempt(() => marker(c.habitat!.position, 'Habitat · hypothetical', 'habitat'))
+      if (c.habitat) attempt(() => marker(c.habitat!.position, 'Habitat', 'habitat'))
       if (c.destination) attempt(() => marker(c.destination!.position, 'Destination', 'destination'))
-      c.stops.forEach((s, i) => attempt(() => marker(s.position, `${i + 1} · Science stop`, 'stop')))
+      c.stops.forEach((s, i) => attempt(() => marker(s.position, `Science stop ${i + 1}`, 'stop')))
       if (ui.inspected && !ui.placementIssue) attempt(() => marker(ui.inspected!.grid, 'Selected cell', 'inspect'))
-      if (ui.placementIssue?.snap) attempt(() => marker(ui.placementIssue!.snap!, 'Proposed snap · confirm to use', 'snap'))
+      if (ui.placementIssue?.snap) attempt(() => marker(ui.placementIssue!.snap!, 'Proposed snap, confirm to use', 'snap'))
       onOverlayError(problems.join(' '))
       updateWalker()
       invalidate()
@@ -291,11 +320,11 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
       disposeObjects(guides)
       const ui = useUiStore.getState()
       try {
-        if (ui.features.coverage) guides.add(line(surfacePath(boundaryPoints(), frame, manifest.grid.cellSizeM), '#aaa69d', true))
+        if (ui.features.coverage) guides.add(guide(surfacePath(boundaryPoints(), frame, manifest.grid.cellSizeM), colors.ink, 0.6))
         if (ui.features.grid) {
           const dx = manifest.grid.widthM / raster.widthCells / 2, dy = manifest.grid.heightM / raster.heightCells / 2
-          for (let x = 500; x < manifest.grid.widthM; x += 500) guides.add(line(surfacePath([{ x, y: dy }, { x, y: manifest.grid.heightM - dy }], frame, manifest.grid.cellSizeM), '#54504a', true))
-          for (let y = 500; y < manifest.grid.heightM; y += 500) guides.add(line(surfacePath([{ x: dx, y }, { x: manifest.grid.widthM - dx, y }], frame, manifest.grid.cellSizeM), '#54504a', true))
+          for (let x = 500; x < manifest.grid.widthM; x += 500) guides.add(guide(surfacePath([{ x, y: dy }, { x, y: manifest.grid.heightM - dy }], frame, manifest.grid.cellSizeM), '#ffffff', 0.45))
+          for (let y = 500; y < manifest.grid.heightM; y += 500) guides.add(guide(surfacePath([{ x: dx, y }, { x: manifest.grid.widthM - dx, y }], frame, manifest.grid.cellSizeM), '#ffffff', 0.45))
         }
       } catch { /* Unsupported guide segments are omitted; routes and markers report errors above. */ }
     }
@@ -310,6 +339,13 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     }
     cleanup.push(useMissionStore.subscribe((s, previous) => {
       if (s.config !== previous.config || s.routes !== previous.routes || s.status !== previous.status || s.stale !== previous.stale) update()
+    }))
+    cleanup.push(useThemeStore.subscribe(() => {
+      colors = currentPalette()
+      ;(scene.background as Color).set(colors.sand)
+      light()
+      paintWalker()
+      update()
     }))
     cleanup.push(useSimStore.subscribe((s, previous) => { if (s.simS !== previous.simS) updateWalker() }))
     const focusPoint = (p: GridCoord) => fit([frame.surface(p)])

@@ -12,7 +12,12 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
-/** Side panels sit beside the map from this width up. Below it they open as drawers over the map. */
-export const useIsDesktop = () => useMediaQuery('(min-width: 1280px)')
-/** Below this width panels open as bottom sheets instead of side drawers. */
-export const useIsTabletUp = () => useMediaQuery('(min-width: 768px)')
+/**
+ * The dock sits beside the map from 1024 px up, and on a phone held sideways, which has no height for a
+ * sheet. Everywhere else it is a bottom sheet over the map. index.css repeats the second query.
+ */
+export const useIsWide = () => useMediaQuery('(min-width: 1024px), (min-width: 600px) and (max-height: 499px)')
+/** Below this width the header holds only the mark and the view names. */
+export const useIsRoomy = () => useMediaQuery('(min-width: 700px)')
+/** A phone held sideways. */
+export const useIsShort = () => useMediaQuery('(max-height: 499px)')

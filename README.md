@@ -4,7 +4,7 @@
 
 **Live application: [ausnox.vercel.app](https://ausnox.vercel.app).** Ausnox runs on `@ausnox/scientific-engine` and the validated Jezero terrain asset: USGS HiRISE DTM (MRO) for elevation, slope and A* routing; NASA Mars Trek imagery (MRO HiRISE and CTX, MGS MOLA); cited Perseverance (Mars 2020) rover positions as science targets; Mars24 daylight; engine feasibility rules. The optional 3D viewer uses the same measured terrain. Current release checks, keyboard verification, deployment evidence and the demonstration are recorded in [docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md).
 
-**[Watch the extended captioned walkthrough (90.360 seconds)](https://ausnox.vercel.app/demo/ausnox-mvp.mp4)** — compare routes, review the round trip, then increase science time to make an afternoon mission infeasible. [Download captions](public/demo/ausnox-mvp.srt). This walkthrough exceeds the 2026 submission's 30-second limit. **Submission demonstration:** the 25-second SI-watermarked showcase film linked on the Space Apps project page; see [production disclosure](film/production-disclosure.md).
+**[Watch the extended captioned walkthrough (90.360 seconds)](https://ausnox.vercel.app/demo/ausnox-mvp.mp4)** — compare routes, review the round trip, then increase science time to make an afternoon mission infeasible. [Download captions](public/demo/ausnox-mvp.srt). This walkthrough exceeds the 2026 submission's 30-second limit. Both videos were recorded before the December 2026 redesign and **show the previous interface**; the calculations are the same. **Submission demonstration:** the 25-second SI-watermarked showcase film linked on the Space Apps project page; see [production disclosure](film/production-disclosure.md).
 
 Ausnox is a science-grounded Marswalk mission-planning prototype for **NASA Space Apps Challenge 2026 — Interplanetary Survival Guide: Martian Map**. Its primary persona is a hypothetical mission-control planner. The app combines real NASA/USGS Martian imagery and elevation with transparent, simulated EVA assumptions to compare round-trip science routes and daylight/mission time margins. **This is an educational research prototype, not flight-qualified navigation or astronaut safety guidance.** X2b remains failed and unresolved; imagery overlays may appear shifted by about 3 m. Formal screen-reader and full contrast audits remain separate from the recorded keyboard and tablet checks.
 
@@ -20,7 +20,7 @@ Official challenge: https://www.spaceappschallenge.org/2026/challenges/interplan
 - Astronomically modeled daylight with a simulated, pausable mission clock; visible remaining return margin and the assumptions behind it.
 - Responsive desktop-first dashboard, tablet usable, no login or required database; static-first deployment with offline-ready local processed route data.
 
-**Integrated 3D terrain explorer:** Three.js renders the existing Jezero DEM inside Mission Control, with relief, elevation and slope styles, shared routes and simulation, terrain inspection, camera controls and a 2D fallback. Default height scale is 1×; imagery draping remains unimplemented and X2b remains unresolved. See [the 3D handoff and verification evidence](docs/3D_TERRAIN_HANDOFF.md).
+**Integrated 3D terrain explorer:** Three.js renders the existing Jezero DEM inside the Plan, Terrain and Simulate views, with relief, elevation and slope styles, shared routes and simulation, terrain inspection, camera controls and a 2D fallback. Default height scale is 1×; imagery draping remains unimplemented and X2b remains unresolved. See [the 3D handoff and verification evidence](docs/3D_TERRAIN_HANDOFF.md).
 
 ## AI-Assisted Development & Transparency
 
@@ -74,7 +74,15 @@ Repository layout: `src/` React app (services/contracts, real and mock adapters,
 
 `VITE_DATA_MODE` selects the adapters: real (default, including production builds) or mock (only when set explicitly). The production bundle contains no mock code.
 
-![Mission control on real data: HiRISE imagery from NASA Mars Trek, DTM slope overlay, A* outbound and independent return route, feasibility from the scientific engine](docs/screenshots/mission-control-real.jpg)
+![Plan view: slope overlay on shaded relief from the HiRISE DTM, A* outbound and independent return route, time to spare from the scientific engine, and the Mars day under the map](docs/screenshots/mars-sky/plan.jpg)
+
+The interface opens dark. The switch at the top right turns it light.
+
+| Light | Summary | 3D terrain | Phone |
+| --- | --- | --- | --- |
+| ![The same plan in the light theme](docs/screenshots/mars-sky/plan-light.jpg) | ![Mission summary led by the time to spare and the daylight strip](docs/screenshots/mars-sky/summary.jpg) | ![The same mission on the 3D terrain](docs/screenshots/mars-sky/terrain-3d.jpg) | ![Plan view on a phone](docs/screenshots/mars-sky/phone.jpg) |
+
+These were captured where NASA Mars Trek could not be reached, so the map shows the shaded relief fallback. `docs/screenshots/mission-control-real.jpg` shows the live HiRISE imagery in the previous interface. The interface is described in [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md), section 9.
 
 The older screenshots in `docs/screenshots/` (`mission-control.jpg`, `terrain.jpg`, `summary.jpg`) show the frontend phase on synthetic demonstration data.
 

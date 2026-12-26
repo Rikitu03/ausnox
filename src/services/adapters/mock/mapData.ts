@@ -43,7 +43,7 @@ const LAYERS: MapLayer[] = [
   },
   {
     id: 'hirise-ortho',
-    title: 'HiRISE orthomosaic, 25 cm',
+    title: 'Close-up photo',
     role: 'basemap',
     mission: 'MRO · HiRISE',
     provenanceId: 'hirise-ortho',
@@ -55,7 +55,7 @@ const LAYERS: MapLayer[] = [
   },
   {
     id: 'ctx-mosaic',
-    title: 'CTX mosaic, 6 m',
+    title: 'Wider photo',
     role: 'basemap',
     mission: 'MRO · CTX',
     provenanceId: 'ctx-mosaic',
@@ -67,7 +67,7 @@ const LAYERS: MapLayer[] = [
   },
   {
     id: 'mola-shade',
-    title: 'MOLA colour hillshade, 463 m',
+    title: 'Whole-region relief',
     role: 'basemap',
     mission: 'MGS · MOLA',
     provenanceId: 'mola-shade',
@@ -79,7 +79,7 @@ const LAYERS: MapLayer[] = [
   },
   {
     id: 'elevation',
-    title: 'Elevation',
+    title: 'Height',
     role: 'overlay',
     mission: 'MRO · HiRISE DTM',
     provenanceId: 'usgs-hirise-dtm',

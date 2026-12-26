@@ -25,8 +25,8 @@ src/
     ui/          button, overlay (Dialog, Sheet, Tooltip), controls (Segmented, Switch, Select,
                  NumberField, Collapsible, Skeleton)
   features/
-    mission-control/     Workspace (map + side panels + dock), MissionStatusPanel
-    mission-planner/     PlannerPanel
+    mission-control/     Workspace (map, panel, clock), Dock (two-tab panel), MobileSheet, MissionStatusPanel
+    mission-planner/     PlannerPanel, PlacementNotice
     mission-simulation/  SimulationPanels
     terrain-explorer/    TerrainPanels
     mission-summary/     SummaryView
@@ -48,19 +48,19 @@ src/
 
 | View (hash) | Contents |
 | --- | --- |
-| Mission control (`#/control`) | Map, planner panel (left), mission status panel (right), simulation dock |
-| Terrain (`#/terrain`) | Map, layers and science waypoints (left), cell inspector and dataset statistics (right) |
-| Simulation (`#/simulation`) | Map with simulated walker, clock and transport (left), event timeline and constraints (right) |
-| Summary (`#/summary`) | Full-page mission summary: verdict, figures, elevation profile, legs, timing, comparison, assumptions |
-| Data sources (`#/sources`) | Dataset register, label key, methods, uncertainty, disclaimers, demo scenarios, credits |
+| Plan (`#/control`) | Map, daylight strip and clock, one panel with Setup and Result tabs |
+| Terrain (`#/terrain`) | Map, panel with Layers (overlays, science targets) and Surface (cell inspector, dataset statistics) tabs |
+| Simulate (`#/simulation`) | Map with simulated walker, panel with Playback and Timeline tabs |
+| Summary (`#/summary`) | Full-page mission summary: margin and verdict, daylight strip and timing, elevation profile, legs, stops, comparison, assumptions |
+| Sources (`#/sources`) | Dataset register, label key, methods, uncertainty, disclaimers, demo scenarios, credits |
 
-From 1180 px the side panels float beside the map. Below that they open as sheets from two buttons above the map; the dock, tools and legend stay on the map. The 3D explorer is not built: a map tool opens a notice explaining why and returns to the unchanged 2D state.
+From 1024 px, and on phones held sideways, the panel stands beside the map. Otherwise it is a bottom sheet with three heights, set by dragging, by the grip button or by choosing a tab. The 3D explorer is described in [3D_TERRAIN_HANDOFF.md](3D_TERRAIN_HANDOFF.md).
 
 ## 3. Reusable components
 
 `MarsMap`, `LayerControls`, `MapLegend`, `MapTools`, `CoordinateBar`, `PlacementBanner`, `CoordinateEntryDialog`, `ImageryNotice`, `DaylightTimeline`, `SimDock`, `TransportControls`, `ElevationProfile`, `TerrainHistogram`, `FeasibilityHeadline`, `RouteComparison`, `MarginBreakdown`, `ViolationList`, `ResultOrigin`, `KindBadge`, `SourceBadge`, `ProvenanceDrawer`, `StatusAlert`, `EmptyState`, `Stat`, `NumberField`, `Segmented`, `Dialog`, `Sheet`.
 
-Design tokens live in `src/index.css` (`@theme`): one graphite ramp, three text roles, one copper accent, route colours (outbound cyan solid, return bone dashed), status colours, daylight colours. Status and categories always pair colour with an icon, a word or a line style.
+Design tokens live in `src/index.css` (`@theme`) and are mirrored in `src/theme/palette.ts` for the map, 3D and charts, once for dark (the default) and once for light (`data-theme` on the root, set by `src/theme/themeStore.ts`): a quiet ground, three text roles, dusk blue for selection and the outbound route (solid), ink for the return route (dashed), hematite for science, status colours and sky colours. See [UI_UX_SPEC.md](UI_UX_SPEC.md) section 9. Status and categories always pair colour with an icon, a word or a line style.
 
 ## 4. State management
 

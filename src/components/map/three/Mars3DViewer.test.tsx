@@ -63,7 +63,7 @@ describe('shared 2D/3D controls', () => {
     expect(useMissionStore.getState().config.habitat).toBe(before)
     const snap = useUiStore.getState().placementIssue?.snap
     expect(snap).not.toBeNull()
-    await user.click(within(dialog).getByRole('button', { name: /Use nearest usable cell/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Use nearest usable spot/ }))
     expect(useMissionStore.getState().config.habitat?.position).toEqual(snap)
   })
   it('contains renderer initialization errors and provides a 2D return action; resources are disposed on unmount', async () => {
@@ -73,7 +73,7 @@ describe('shared 2D/3D controls', () => {
     const mission = useMissionStore.getState()
     const rendered = render(<TooltipProvider><Mars3DViewer /></TooltipProvider>)
     expect(await screen.findByRole('alert')).toHaveTextContent('WebGL unavailable')
-    await user.click(screen.getByRole('button', { name: 'Return to 2D Map' }))
+    await user.click(screen.getByRole('button', { name: 'Return to 2D map' }))
     expect(useUiStore.getState().mapMode).toBe('2d')
     expect(useMissionStore.getState()).toBe(mission)
     // The viewer stays mounted through 2D; reopening 3D retries the scene instead of keeping the failure.

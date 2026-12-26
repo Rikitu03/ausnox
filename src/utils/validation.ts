@@ -18,13 +18,13 @@ export function validityIssue(validity: CellValidity): string | null {
     case 'valid':
       return null
     case 'slope-unknown':
-      return 'Slope is unknown in this cell (edge of the terrain data). It cannot be used for routing'
+      return 'The slope here is unknown'
     case 'outside-coverage':
-      return 'Outside terrain coverage. Elevation and slope are unknown here'
+      return 'This is outside the mapped area'
     case 'nodata':
-      return 'No terrain data in this cell. It cannot be used for routing'
+      return 'There is no ground data here'
     case 'unavailable':
-      return 'Terrain data is not loaded, so this location cannot be checked'
+      return 'Ground data has not loaded'
   }
 }
 
@@ -48,7 +48,7 @@ export function checkPlacement(terrain: TerrainService, point: GridCoord, maxSlo
 
 export function placementIssue(problem: PlacementProblem, slopeDeg: number | null, maxSlopeDeg: number): string {
   if (problem === 'too-steep') {
-    return `Slope here is ${slopeDeg !== null ? slopeDeg.toFixed(1) : '?'}°, above the ${maxSlopeDeg}° mission slope limit, so no legal route can start or end here`
+    return `Too steep: ${slopeDeg !== null ? slopeDeg.toFixed(1) : '?'}°. Your limit is ${maxSlopeDeg}°`
   }
   return validityIssue(problem)!
 }
@@ -66,7 +66,7 @@ export function validateMission(config: MissionConfig, terrain: TerrainService):
     const issue = validityIssue(terrain.sample(config.habitat.position).validity)
     if (issue) issues.push({ field: 'habitat', message: `Habitat: ${issue}` })
   }
-  if (!config.destination) issues.push({ field: 'destination', message: 'Set a science destination' })
+  if (!config.destination) issues.push({ field: 'destination', message: 'Set a destination' })
   else {
     const issue = validityIssue(terrain.sample(config.destination.position).validity)
     if (issue) issues.push({ field: 'destination', message: `Destination: ${issue}` })
@@ -77,7 +77,7 @@ export function validateMission(config: MissionConfig, terrain: TerrainService):
   if (config.habitat && config.destination) {
     const a = terrain.sample(config.habitat.position)
     const b = terrain.sample(config.destination.position)
-    if (sameCell(a, b)) issues.push({ field: 'destination', message: 'Habitat and destination are in the same cell' })
+    if (sameCell(a, b)) issues.push({ field: 'destination', message: 'Habitat and destination are the same spot' })
   }
   for (const stop of config.stops) {
     const issue = validityIssue(terrain.sample(stop.position).validity)
@@ -91,7 +91,7 @@ export function validateMission(config: MissionConfig, terrain: TerrainService):
     issues.push({ field: 'assumptions', message: 'Walking speed must be 0.1 to 2 m/s' })
   }
   if (!inRange(a.maxSlopeDeg, ASSUMPTION_LIMITS.maxSlopeDeg)) {
-    issues.push({ field: 'assumptions', message: 'Slope limit must be 2 to 30°' })
+    issues.push({ field: 'assumptions', message: 'Steepest slope allowed must be 2 to 30°' })
   }
   if (!inRange(a.reserveMin, ASSUMPTION_LIMITS.reserveMin)) {
     issues.push({ field: 'assumptions', message: 'Reserve must be 0 to 180 min' })
@@ -100,10 +100,10 @@ export function validateMission(config: MissionConfig, terrain: TerrainService):
     issues.push({ field: 'assumptions', message: 'Start time must be between 00:00 and 23:45' })
   }
   if (a.maxEvaEnabled && !inRange(a.maxEvaHours, ASSUMPTION_LIMITS.maxEvaHours)) {
-    issues.push({ field: 'assumptions', message: 'Maximum EVA duration must be 1 to 12 h' })
+    issues.push({ field: 'assumptions', message: 'Longest time outside must be 1 to 12 h' })
   }
   if (!inRange(a.warningMarginMin, ASSUMPTION_LIMITS.warningMarginMin)) {
-    issues.push({ field: 'assumptions', message: 'Warning threshold must be 0 to 120 min' })
+    issues.push({ field: 'assumptions', message: 'Warning level must be 0 to 120 min' })
   }
   return issues
 }

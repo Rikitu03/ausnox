@@ -1,5 +1,5 @@
 import { CircleDashed, LoaderCircle } from 'lucide-react'
-import { FEASIBILITY, StatusAlert } from '@/components/layout/primitives'
+import { Details, FEASIBILITY, StatusAlert } from '@/components/layout/primitives'
 import { SourceBadge } from '@/components/provenance/Provenance'
 import { Switch } from '@/components/ui/controls'
 import { useActiveResults } from '@/hooks/useActiveResults'
@@ -8,14 +8,15 @@ import { useMissionStore } from '@/stores/missionStore'
 import { useUiStore } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
 import { formatDegrees, formatDistance, formatDuration, formatLtst, formatMargin } from '@/utils/format'
+import { plainError, plainReasons, plainVerdict } from '@/utils/plain'
 
-export const MODE_LABEL: Record<RouteMode, string> = { shortest: 'Shortest traversable', 'lower-slope': 'Lower slope' }
+export const MODE_LABEL: Record<RouteMode, string> = { shortest: 'Shortest walk', 'lower-slope': 'Gentler slopes' }
 
 /** Says in words whether a result is a demonstration or came from the scientific engine. */
 export function ResultOrigin({ source, className }: { source: ResultSource; className?: string }) {
   return (
     <p className={cn('text-xs text-fg-3', className)}>
-      <span className="text-fg-2">{source.kind === 'mock' ? 'Demonstration response' : 'Scientific engine result'}</span> · {source.note}
+      <span className="text-fg-2">{source.kind === 'mock' ? 'Demonstration response' : 'Scientific engine result'}</span>. {source.note}
     </p>
   )
 }
@@ -36,7 +37,7 @@ export function FeasibilityHeadline({ size = 'md' }: { size?: 'md' | 'lg' }) {
     return (
       <p className={cn('flex items-center gap-2.5 text-fg-2', text)} role="status">
         <CircleDashed className="size-5 shrink-0" aria-hidden />
-        Out of date. Inputs changed
+        You changed the plan. Calculate it again
       </p>
     )
   }
@@ -44,7 +45,7 @@ export function FeasibilityHeadline({ size = 'md' }: { size?: 'md' | 'lg' }) {
     return (
       <p className={cn('flex items-center gap-2.5 text-fg-2', text)}>
         <CircleDashed className="size-5 shrink-0" aria-hidden />
-        Not calculated
+        Not calculated yet
       </p>
     )
   }
@@ -53,16 +54,19 @@ export function FeasibilityHeadline({ size = 'md' }: { size?: 'md' | 'lg' }) {
     return (
       <p className={cn('flex items-center gap-2.5', text)} role="status">
         <f.icon className={cn('size-5 shrink-0', f.color)} aria-hidden />
-        Indeterminate. Feasibility model unavailable
+        Not enough data to tell
       </p>
     )
   }
   const f = FEASIBILITY[okAssessment.feasibility]
   return (
-    <p className={cn('flex items-center gap-2.5', text)} role="status">
-      <f.icon className={cn('size-5 shrink-0', f.color)} aria-hidden />
-      {f.label}
-    </p>
+    <div className="flex items-start gap-2.5" role="status">
+      <f.icon className={cn('mt-0.5 size-5 shrink-0', f.color)} aria-hidden />
+      <div className="min-w-0">
+        <p className={cn('font-medium', text)}>{plainVerdict(okAssessment)}</p>
+        <p className="mt-0.5 text-[13px] text-fg-2">{f.label}</p>
+      </div>
+    </div>
   )
 }
 
@@ -70,9 +74,14 @@ export function ViolationList({ assessment }: { assessment: MissionAssessment })
   if (assessment.violations.length === 0) return null
   return (
     <div className="space-y-2">
-      {assessment.violations.map((v) => (
-        <StatusAlert key={v.code} tone={v.severity === 'violation' ? 'bad' : v.severity === 'warning' ? 'warn' : 'unknown'} title={v.title}>
-          {v.detail}
+      {plainReasons(assessment).map((r) => (
+        <StatusAlert key={r.code + r.severity} tone={r.severity === 'violation' ? 'bad' : r.severity === 'warning' ? 'warn' : 'unknown'} title={r.title}>
+          <p>{r.text}</p>
+          <Details title="Exact finding">
+            {r.exact.map((x) => (
+              <p key={x}>{x}</p>
+            ))}
+          </Details>
         </StatusAlert>
       ))}
     </div>
@@ -82,8 +91,11 @@ export function ViolationList({ assessment }: { assessment: MissionAssessment })
 export function ServiceErrorAlert({ error, title }: { error: ServiceError; title: string }) {
   return (
     <StatusAlert tone={error.code === 'NO_ROUTE' || error.code === 'UNSUPPORTED_SLOPE' ? 'bad' : 'unknown'} title={title}>
-      {error.detail}
-      <span className="num mt-1 block text-xs text-fg-3">{error.code}</span>
+      <p>{plainError(error.code)}</p>
+      <Details title="Exact finding">
+        <p>{error.detail}</p>
+        <p className="text-xs text-fg-3">{error.code}</p>
+      </Details>
     </StatusAlert>
   )
 }
@@ -93,40 +105,39 @@ export function MarginBreakdown({ assessment }: { assessment: MissionAssessment 
   const start = assessment.assumptionsUsed.startLtstHours
   const rows: [string, string, string?][] = [
     [
-      assessment.windowLimitedBy === 'max-eva' ? 'Time until the EVA limit' : 'Time from start to sunset',
+      assessment.windowLimitedBy === 'max-eva' ? 'Until your time limit' : 'Daylight left at the start',
       formatDuration(assessment.windowEndS),
-      `start ${formatLtst(start)}`,
+      `from ${formatLtst(start)}`,
     ],
     ['Walk out', assessment.outboundTravelS === null ? '—' : `− ${formatDuration(assessment.outboundTravelS)}`],
-    ['Science', `− ${formatDuration(assessment.scienceS)}`],
+    ['Science stops', `− ${formatDuration(assessment.scienceS)}`],
     ['Walk back', assessment.returnTravelS === null ? '—' : `− ${formatDuration(assessment.returnTravelS)}`],
-    ['Reserve', `− ${formatDuration(assessment.reserveS)}`],
+    ['Your reserve', `− ${formatDuration(assessment.reserveS)}`],
   ]
   return (
     <div>
       <table className="w-full text-[13px]">
-        <caption className="sr-only">How the return margin is calculated</caption>
+        <caption className="sr-only">How the time to spare is worked out</caption>
         <tbody>
           {rows.map(([label, value, note]) => (
             <tr key={label} className="border-b border-line">
               <th scope="row" className="py-1.5 text-left font-normal text-fg-2">
                 {label}
-                {note && <span className="text-fg-3"> · {note}</span>}
+                {note && <span className="text-fg-3">, {note}</span>}
               </th>
               <td className="num py-1.5 text-right">{value}</td>
             </tr>
           ))}
           <tr>
             <th scope="row" className="py-2 text-left font-medium">
-              Return margin
+              Time to spare
             </th>
             <td className="num py-2 text-right font-medium">{formatMargin(assessment.returnMarginS)}</td>
           </tr>
         </tbody>
       </table>
       <p className="mt-1 text-xs text-fg-3">
-        All durations are Earth time. Mars clock hours are converted before the sum. A missing value makes the result
-        indeterminate, never feasible
+        All in Earth time. If a number is missing, there is no verdict.
       </p>
     </div>
   )
@@ -162,11 +173,11 @@ export function RouteComparison() {
     return r?.status === 'ok' ? FEASIBILITY[r.assessment.feasibility].short : '—'
   }
   const rows: [string, (m: RouteMode) => string][] = [
-    ['Round trip', (m) => cell(routes[m], (r) => formatDistance(r.totalDistanceM))],
+    ['There and back', (m) => cell(routes[m], (r) => formatDistance(r.totalDistanceM))],
     ['Steepest slope', (m) => cell(routes[m], (r) => formatDegrees(r.maxSlopeDeg))],
-    ['Total climb', (m) => cell(routes[m], (r) => `${Math.round(r.outbound.ascentM + r.inbound.ascentM)} m`)],
-    ['Return margin', margin],
-    ['Assessment', verdict],
+    ['Uphill', (m) => cell(routes[m], (r) => `${Math.round(r.outbound.ascentM + r.inbound.ascentM)} m`)],
+    ['Time to spare', margin],
+    ['Result', verdict],
   ]
 
   return (
@@ -184,7 +195,7 @@ export function RouteComparison() {
                     mode === m ? 'text-fg' : 'text-fg-2 hover:text-fg',
                   )}
                 >
-                  <input type="radio" name="compare-mode" className="accent-(--color-fg)" checked={mode === m} onChange={() => setMode(m)} />
+                  <input type="radio" name="compare-mode" className="accent-(--color-accent)" checked={mode === m} onChange={() => setMode(m)} />
                   {MODE_LABEL[m]}
                 </label>
               </th>
@@ -210,17 +221,17 @@ export function RouteComparison() {
         const r = routes[m]
         return r?.status === 'error' ? (
           <p key={m} className="mt-2 text-xs text-fg-2">
-            {MODE_LABEL[m]}: {r.detail}
+            {MODE_LABEL[m]}: {plainError(r.code)}
           </p>
         ) : null
       })}
-      {identical && <p className="mt-2 text-xs text-fg-2">Both modes give the same route for these inputs</p>}
+      {identical && <p className="mt-2 text-xs text-fg-2">Both choices give the same route here.</p>}
       <div className="mt-3 flex items-center justify-between gap-3">
         <label htmlFor="compare-on-map" className="cursor-pointer text-[13px] text-fg-2">
-          Show the other mode on the map
-          <span className="block text-xs text-fg-3">Drawn as a thin dotted line</span>
+          Show the other route on the map
+          <span className="block text-xs text-fg-3">A thin dotted line</span>
         </label>
-        <Switch id="compare-on-map" label="Show the other mode on the map" checked={compare} onChange={setCompare} />
+        <Switch id="compare-on-map" label="Show the other route on the map" checked={compare} onChange={setCompare} />
       </div>
       <div className="mt-3 flex items-center gap-2 text-xs text-fg-3">
         <SourceBadge id="route-geometry" />
@@ -228,8 +239,8 @@ export function RouteComparison() {
           const r = routes[m]
           return r?.status === 'ok' && r.route.terrainAwarePathfinding
         })
-          ? 'A* on the HiRISE DTM grid. Distances are ground metres on Mars'
-          : 'Demonstration arcs, not pathfinding results'}
+          ? 'Worked out on real Mars ground.'
+          : 'Example lines, not real routes.'}
       </div>
     </div>
   )

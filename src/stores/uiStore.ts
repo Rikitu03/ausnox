@@ -5,50 +5,50 @@ import { useMissionStore } from './missionStore'
 
 export type View = 'control' | 'terrain' | 'simulation' | 'summary' | 'sources'
 export const VIEWS: { id: View; label: string }[] = [
-  { id: 'control', label: 'Mission control' },
+  { id: 'control', label: 'Plan' },
   { id: 'terrain', label: 'Terrain' },
-  { id: 'simulation', label: 'Simulation' },
+  { id: 'simulation', label: 'Simulate' },
   { id: 'summary', label: 'Summary' },
-  { id: 'sources', label: 'Data sources' },
+  { id: 'sources', label: 'Sources' },
 ]
 
 export type PlacementTarget = 'habitat' | 'destination' | 'stop'
 
-/** Views that show the map with a side panel on each edge. */
+/** Views that show the map beside the dock. */
 export type MapView = Extract<View, 'control' | 'terrain' | 'simulation'>
-export type PanelSide = 'left' | 'right'
-export type PanelLayout = Record<MapView, Record<PanelSide, boolean>>
+const isMapView = (view: View): view is MapView => view === 'control' || view === 'terrain' || view === 'simulation'
+export type DockTab = 'first' | 'second'
+export type DockLayout = Record<MapView, { open: boolean; tab: DockTab }>
+/** Resting heights of the dock when it is a bottom sheet (under 1024 px). */
+export type Detent = 'peek' | 'half' | 'full'
 export const VERTICAL_SCALES = [1, 2, 3] as const
 export type VerticalScale = (typeof VERTICAL_SCALES)[number]
 
-const PANELS_KEY = 'ausnox.panels.v1'
-const DEFAULT_PANELS: PanelLayout = {
-  control: { left: true, right: true },
-  terrain: { left: true, right: true },
-  simulation: { left: true, right: true },
+const DOCK_KEY = 'ausnox.dock.v2'
+export const DEFAULT_DOCK: DockLayout = {
+  control: { open: true, tab: 'first' },
+  terrain: { open: true, tab: 'first' },
+  simulation: { open: true, tab: 'first' },
 }
 
-/** Desktop panel layout survives reloads when storage is available. It is a convenience, never required. */
-function loadPanels(): PanelLayout {
+/** The layout survives reloads when storage is available. It is a convenience, never required. */
+export function loadDock(): DockLayout {
+  const out = structuredClone(DEFAULT_DOCK)
   try {
-    const raw = window.localStorage.getItem(PANELS_KEY)
-    if (!raw) return DEFAULT_PANELS
-    const saved = JSON.parse(raw) as Partial<PanelLayout>
-    const out = structuredClone(DEFAULT_PANELS)
+    const saved = JSON.parse(window.localStorage.getItem(DOCK_KEY) ?? 'null') as Partial<DockLayout> | null
     for (const view of Object.keys(out) as MapView[]) {
-      for (const side of ['left', 'right'] as const) {
-        const v = saved[view]?.[side]
-        if (typeof v === 'boolean') out[view][side] = v
-      }
+      const v = saved?.[view]
+      if (typeof v?.open === 'boolean') out[view].open = v.open
+      if (v?.tab === 'first' || v?.tab === 'second') out[view].tab = v.tab
     }
-    return out
   } catch {
-    return DEFAULT_PANELS
+    /* Unreadable or blocked storage: keep the defaults. */
   }
+  return out
 }
-function savePanels(panels: PanelLayout) {
+function saveDock(dock: DockLayout) {
   try {
-    window.localStorage.setItem(PANELS_KEY, JSON.stringify(panels))
+    window.localStorage.setItem(DOCK_KEY, JSON.stringify(dock))
   } catch {
     /* Private mode or blocked storage: the layout simply is not remembered. */
   }
@@ -95,12 +95,15 @@ interface UiState {
   sourcesSection: string | null
   /** Draw the route of the other mode on the map as well. */
   compare: boolean
-  /** Which side sheet is open on narrow screens. One at a time. */
-  sheet: PanelSide | null
-  /** Desktop side panels, open or collapsed, remembered per map view. */
-  panels: PanelLayout
+  /** The dock beside the map: shown or hidden and which tab, remembered per map view. */
+  dock: DockLayout
+  /** Height of the dock where it is a bottom sheet. */
+  detent: Detent
+  /** Goes up when someone asks for a result. The route draws itself once per step, never on automatic recalculation. */
+  revealSeq: number
+  revealedAt: number
   /**
-   * Focus map: every panel is hidden and the map takes the whole workspace. `panels` is left untouched
+   * Focus map: the dock is hidden and the map takes the whole workspace. `dock` is left untouched
    * while it is on, so turning it off restores exactly the layout that was there before.
    */
   focusMode: boolean
@@ -119,7 +122,8 @@ interface UiState {
   /** Loads the sample mission; a destination that fails the placement check opens the confirm-to-snap prompt. */
   loadSample(): void
   openCoordinateEntry(target: PlacementTarget | null): void
-  inspect(point: GridCoord | null): void
+  /** Reads a cell. In Terrain this turns the panel to Surface, unless the caller asks to stay on its tab. */
+  inspect(point: GridCoord | null, stay?: boolean): void
   setBasemap(id: string): void
   toggleOverlay(id: string, on?: boolean): void
   toggleFeature(key: keyof UiState['features']): void
@@ -129,8 +133,12 @@ interface UiState {
   openSources(section?: string | null): void
   clearSourcesSection(): void
   setCompare(compare: boolean): void
-  setSheet(sheet: UiState['sheet']): void
-  setPanel(view: MapView, side: PanelSide, open: boolean): void
+  setDockOpen(view: MapView, open: boolean): void
+  /** Selects a tab and makes sure the dock is showing it. */
+  setDockTab(view: MapView, tab: DockTab): void
+  setDetent(detent: Detent): void
+  /** Calculates on request and moves to Result. Stays put when an input is missing. */
+  calculateMission(): void
   setFocusMode(on: boolean): void
   setVerticalScale(scale: VerticalScale): void
   focusMap(point?: GridCoord | null): void
@@ -147,6 +155,13 @@ function apply(target: PlacementTarget, point: GridCoord, meta: PlacementMeta | 
   } else if (meta) mission.addStop(point, meta.label, meta.waypointId, meta.durationMin)
   else mission.addStop(point)
 }
+
+/** Someone asked for a result: show it, and let the map draw it once. */
+const reveal = (set: (fn: (s: UiState) => Partial<UiState>) => void) =>
+  set((s) => ({ dock: { ...s.dock, control: { ...s.dock.control, tab: 'second' } }, detent: 'half', revealSeq: s.revealSeq + 1, revealedAt: performance.now() }))
+
+/** True just after a result was asked for. Its arrival is then drawn in full. An edit ends that: the next result settles quickly. */
+export const isRevealing = () => performance.now() - useUiStore.getState().revealedAt < 3000
 
 const viewFromHash = (): View => {
   const id = window.location.hash.replace(/^#\/?/, '')
@@ -167,30 +182,37 @@ export const useUiStore = create<UiState>((set, get) => ({
   helpOpen: false,
   sourcesSection: null,
   compare: false,
-  sheet: null,
-  panels: loadPanels(),
+  dock: loadDock(),
+  detent: 'half',
+  revealSeq: 0,
+  revealedAt: -Infinity,
   focusMode: false,
   verticalScale: 1,
   focus: { seq: 0, point: null },
 
   setView(view) {
     if (window.location.hash !== `#/${view}`) window.history.replaceState(null, '', `#/${view}`)
-    set({ view, sheet: null, placement: null, placementIssue: null, focusMode: false })
+    set((s) => ({ view, detent: s.detent === 'full' ? 'half' : s.detent, placement: null, focusMode: false }))
   },
   setMapMode: (mapMode) => set({ mapMode }),
-  startPlacement: (target) => set({ placement: target, placementIssue: null, sheet: null }),
-  cancelPlacement: () => set({ placement: null, placementIssue: null }),
+  startPlacement: (target) => set({ placement: target, placementIssue: null, detent: 'peek' }),
+  cancelPlacement: () => set((s) => ({ placement: null, placementIssue: null, detent: s.placement ? 'half' : s.detent })),
 
   attemptPlace(target, point, meta = null) {
     const maxSlopeDeg = useMissionStore.getState().config.assumptions.maxSlopeDeg
     const check = checkPlacement(services.terrain, point, maxSlopeDeg)
     if (check.ok) {
       apply(target, point, meta)
-      set({ placement: null, placementIssue: null, coordinateEntry: null })
+      set((s) => ({ placement: null, placementIssue: null, coordinateEntry: null, detent: s.placement ? 'half' : s.detent }))
       return true
     }
     const snap = check.problem === 'unavailable' ? null : services.terrain.nearestValid(point, SNAP_SEARCH_M, maxSlopeDeg)
+    // The choice waits in the dock (in Setup on Plan), so bring it into view with the map still visible.
+    const { dock, view } = get()
     set({
+      dock: { ...dock, ...(isMapView(view) ? { [view]: { ...dock[view], open: true } } : {}), control: { open: true, tab: 'first' } },
+      detent: 'half',
+      focusMode: false,
       placementIssue: {
         target,
         point,
@@ -210,13 +232,13 @@ export const useUiStore = create<UiState>((set, get) => ({
     if (!issue?.snap) return
     const mission = useMissionStore.getState()
     const finishSample = issue.target === 'destination' && mission.sampleDestinationPending
-    const meta = issue.meta ? { ...issue.meta, label: `${issue.meta.label} (nearest usable cell)` } : null
+    const meta = issue.meta ? { ...issue.meta, label: `${issue.meta.label} (nearest usable spot)` } : null
     apply(issue.target, issue.snap, meta)
     set({ placement: null, placementIssue: null, coordinateEntry: null })
     if (finishSample) {
       // The user confirmed the sample's adjusted destination: the sample is complete, calculate it.
       useMissionStore.setState({ isDemo: true })
-      void useMissionStore.getState().calculate()
+      get().calculateMission()
     }
   },
   loadSample() {
@@ -229,10 +251,16 @@ export const useUiStore = create<UiState>((set, get) => ({
         waypointId: destination.waypointId,
         durationMin: destination.durationMin,
       })
-    }
+    } else reveal(set)
   },
-  openCoordinateEntry: (target) => set({ coordinateEntry: target, placementIssue: null, sheet: target ? null : get().sheet }),
-  inspect: (point) => set({ inspected: point ? services.terrain.sample(point) : null }),
+  openCoordinateEntry: (target) => set({ coordinateEntry: target, placementIssue: null}),
+  inspect: (point, stay) =>
+    set((s) => ({
+      inspected: point ? services.terrain.sample(point) : null,
+      ...(point && !stay && s.view === 'terrain'
+        ? { dock: { ...s.dock, terrain: { ...s.dock.terrain, tab: 'second' as const } }, detent: s.detent === 'peek' ? ('half' as const) : s.detent }
+        : {}),
+    })),
   setBasemap: (basemapId) => set({ basemapId }),
   toggleOverlay: (id, on) => set((s) => ({ overlays: { ...s.overlays, [id]: on ?? !s.overlays[id] } })),
   toggleFeature: (key) => set((s) => ({ features: { ...s.features, [key]: !s.features[key] } })),
@@ -244,14 +272,27 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   clearSourcesSection: () => set({ sourcesSection: null }),
   setCompare: (compare) => set({ compare }),
-  setSheet: (sheet) => set({ sheet }),
-  setPanel(view, side, open) {
-    const panels = { ...get().panels, [view]: { ...get().panels[view], [side]: open } }
-    savePanels(panels)
-    // Opening a panel while focused leaves focus mode, so the panel actually appears.
-    set({ panels, ...(open ? { focusMode: false } : {}) })
+  setDockOpen(view, open) {
+    const dock = { ...get().dock, [view]: { ...get().dock[view], open } }
+    saveDock(dock)
+    set({ dock })
   },
-  setFocusMode: (focusMode) => set({ focusMode, sheet: null }),
+  setDockTab(view, tab) {
+    const dock = { ...get().dock, [view]: { open: true, tab } }
+    saveDock(dock)
+    set((s) => ({ dock, detent: s.detent === 'peek' ? 'half' : s.detent }))
+  },
+  setDetent: (detent) => set({ detent }),
+  calculateMission() {
+    void useMissionStore.getState().calculate()
+    // Validation runs synchronously, so a refusal is already known here.
+    if (useMissionStore.getState().issues.length === 0) reveal(set)
+  },
+  setFocusMode: (focusMode) => set({ focusMode }),
   setVerticalScale: (verticalScale) => set({ verticalScale }),
   focusMap: (point = null) => set((s) => ({ focus: { seq: s.focus.seq + 1, point } })),
 }))
+
+useMissionStore.subscribe((s, before) => {
+  if (s.config !== before.config) useUiStore.setState({ revealedAt: -Infinity })
+})
