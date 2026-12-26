@@ -77,21 +77,21 @@ export type SolarScenarioConfig =
 export const SOLAR_SCENARIOS: SolarScenarioConfig[] = [
   {
     id: 'sol-690-three-forks',
-    title: 'Sol 690 · 2023-01-28',
+    title: '28 January 2023 (rover day 690)',
     description: 'The sol Perseverance completed the Three Forks sample depot (NASA). Mars24 sunrise and sunset at the habitat',
     kind: 'date',
     utcMs: Date.UTC(2023, 0, 28, 12),
   },
   {
     id: 'sol-490-skinner-ridge',
-    title: 'Sol 490 · 2022-07-07',
+    title: '7 July 2022 (rover day 490)',
     description: 'The sol of Perseverance imagery at the Skinner Ridge coring site (NASA). Mars24 sunrise and sunset at the habitat',
     kind: 'date',
     utcMs: Date.UTC(2022, 6, 7, 12),
   },
   {
     id: 'ls-90-northern-summer',
-    title: 'Northern summer solstice, Ls 90°',
+    title: 'Longest day (northern summer)',
     description: 'First sol at Ls 90° on or after 2026-01-01, solved with Mars24. Longest daylight at Jezero',
     kind: 'ls',
     lsDeg: 90,
@@ -99,7 +99,7 @@ export const SOLAR_SCENARIOS: SolarScenarioConfig[] = [
   },
   {
     id: 'ls-270-northern-winter',
-    title: 'Northern winter solstice, Ls 270°',
+    title: 'Shortest day (northern winter)',
     description: 'First sol at Ls 270° on or after 2026-01-01, solved with Mars24. Shortest daylight at Jezero',
     kind: 'ls',
     lsDeg: 270,

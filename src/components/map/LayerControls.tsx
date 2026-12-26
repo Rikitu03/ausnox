@@ -46,12 +46,12 @@ export function LayerLegend({ layer }: { layer: MapLayer }) {
 function ImageryError({ layerId }: { layerId: string }) {
   const entry = useDataStore((s) => s.imagery[layerId])
   const load = useDataStore((s) => s.loadImagery)
-  if (entry?.state === 'loading') return <p className="mt-1 text-xs text-fg-3">Loading imagery</p>
+  if (entry?.state === 'loading') return <p className="mt-1 text-xs text-fg-3">Loading the picture</p>
   if (entry?.state !== 'error') return null
   return (
     <div className="mt-2">
       <p className="text-xs text-bad" role="alert">
-        Could not load: {entry.error.detail}
+        The picture did not load. {entry.error.detail}
       </p>
       <Button size="sm" variant="ghost" className="mt-1 -ml-2.5" onClick={() => void load(layerId, true)}>
         <RefreshCw />
@@ -85,7 +85,7 @@ export function LayerControls() {
     <div className="space-y-5">
       <div>
         <label htmlFor={`${group}-base`} className="mb-2 block text-sm font-semibold">
-          Base surface
+          Map picture
         </label>
         <Select id={`${group}-base`} value={basemapId} onChange={(e) => setBasemap(e.target.value)}>
           {layers
@@ -97,7 +97,7 @@ export function LayerControls() {
               </option>
             ))}
         </Select>
-        <Details title="Imagery sources and availability">
+        <Details title="Where the pictures come from">
           {layers
             .filter((l) => l.role === 'basemap')
             .map((l) => (
@@ -117,7 +117,7 @@ export function LayerControls() {
         </Details>
       </div>
       <fieldset>
-        <legend className="mb-1 text-sm font-semibold">Terrain overlays</legend>
+        <legend className="mb-1 text-sm font-semibold">Colour the ground by</legend>
         <ul>
           {layers
             .filter((l) => l.role === 'overlay')
@@ -139,7 +139,7 @@ export function LayerControls() {
                 </div>
                 {overlays[l.id] && (
                   <>
-                    <Details title={`${l.title} legend and source`}>
+                    <Details title={`What the ${l.title.toLowerCase()} colours mean`}>
                       <p>{l.mission}</p>
                       <LayerLegend layer={l} />
                       <ImageryError layerId={l.id} />
@@ -151,14 +151,14 @@ export function LayerControls() {
         </ul>
       </fieldset>
 
-      <Details title="Map features">
+      <Details title="Also show">
         <fieldset>
-          <legend className="sr-only">Map features</legend>
+          <legend className="sr-only">Also show</legend>
           <ul>
             {(
               [
-                ['coverage', 'Terrain coverage boundary'],
-                ['waypoints', 'Science waypoints'],
+                ['coverage', 'Edge of the mapped area'],
+                ['waypoints', 'Places to visit'],
                 ['grid', '500 m grid'],
               ] as const
             ).map(([key, label]) => (

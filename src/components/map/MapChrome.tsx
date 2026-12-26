@@ -1,7 +1,7 @@
 import { ChevronUp, Crosshair, Layers, Maximize2, Minimize2, Minus, Plus, RefreshCw, Scan, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { useState, type FormEvent } from 'react'
-import { StatusAlert } from '@/components/layout/primitives'
+import { Details, StatusAlert } from '@/components/layout/primitives'
 import { KindBadge, SourceBadge } from '@/components/provenance/Provenance'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/controls'
@@ -12,13 +12,14 @@ import { useMapStore } from '@/stores/mapStore'
 import { useUiStore, type PlacementTarget } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
 import { formatDegrees, formatGeo, formatGrid, formatMetres } from '@/utils/format'
+import { slopeWord } from '@/utils/plain'
 import { placementIssue, validityIssue } from '@/utils/validation'
 import { LayerControls, LayerLegend } from './LayerControls'
 import { ThreeLegendNotes } from './three/ThreeChrome'
 
 export const TARGET_LABEL: Record<PlacementTarget, string> = {
   habitat: 'habitat',
-  destination: 'science destination',
+  destination: 'destination',
   stop: 'science stop',
 }
 
@@ -89,9 +90,9 @@ export function MapTools({ className, showLayers, row }: { className?: string; s
 }
 
 const LINE_KEY = [
-  { label: 'Outbound route', line: 'border-t-[3px] border-out' },
-  { label: 'Return route', line: 'border-t-[3px] border-dashed border-ret' },
-  { label: 'Terrain coverage boundary', line: 'border-t-[1.5px] border-dashed border-fg-2' },
+  { label: 'Walk out', line: 'border-t-[3px] border-out' },
+  { label: 'Walk back', line: 'border-t-[3px] border-dashed border-ret' },
+  { label: 'Edge of the mapped area', line: 'border-t-[1.5px] border-dashed border-fg-2' },
 ]
 
 /** Always-available key to lines, markers, active overlays and their sources. Opens upward from the lower-left corner. */
@@ -131,8 +132,12 @@ export function MapLegend({ className }: { className?: string }) {
                   <span>{basemap.title}</span>
                   <SourceBadge id={basemap.provenanceId} kind={basemap.illustrative ? 'illustrative' : undefined} />
                 </div>
-                {basemap.illustrative && <p className="mt-1 text-xs text-fg-3">A drawing of synthetic terrain. Not NASA imagery</p>}
-                {basemap.caveat && <p className="mt-1 text-xs text-warn">{basemap.caveat}</p>}
+                {basemap.illustrative && <p className="mt-1 text-xs text-fg-3">An invented landscape, not a NASA picture</p>}
+                {basemap.caveat && (
+                  <Details title="Good to know">
+                    <p className="text-xs">{basemap.caveat}</p>
+                  </Details>
+                )}
                 <BasemapAttribution className="mt-1" />
               </div>
             )
@@ -146,7 +151,7 @@ export function MapLegend({ className }: { className?: string }) {
             ))}
             <li className="flex items-center gap-2.5 text-fg-2">
               <span className="hatch size-3 shrink-0 rounded-[3px] border border-line-strong bg-raised" aria-hidden />
-              No terrain data or unknown slope
+              No data, or slope unknown
             </li>
           </ul>
           <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-fg-2">
@@ -164,7 +169,7 @@ export function MapLegend({ className }: { className?: string }) {
             </li>
             <li className="flex items-center gap-2">
               <span className="size-2.5 rotate-45 rounded-[2px] border-[1.5px] border-science" aria-hidden />
-              Waypoint
+              Place to visit
             </li>
           </ul>
           {mode === '2d' &&
@@ -192,7 +197,7 @@ export function FocusMapButton({ compact }: { compact: boolean }) {
   const set = useUiStore((s) => s.setFocusMode)
   const label = on ? 'Exit focus map' : 'Focus map'
   return (
-    <Tooltip label={on ? 'Bring the panel back' : 'Hide the panel and give the map the whole workspace'} side="bottom">
+    <Tooltip label={on ? 'Bring the panel back' : 'Hide the panel and show only the map'} side="bottom">
       <Button
         aria-pressed={on}
         aria-label={label}
@@ -220,27 +225,29 @@ export function InspectedCell({ className }: { className?: string }) {
   const inspect = useUiStore((s) => s.inspect)
   const manifest = useDataStore((s) => s.manifest)
   if (!inspected || issue) return null
-  const measured = manifest?.status !== 'illustrative-demo'
   return (
     <div className={cn(float, 'anim-fade w-[min(320px,100%)] py-1.5 pr-1.5 pl-3 text-xs', className)} role="status">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-fg">
-          {measured ? 'Measured terrain' : 'Demo terrain'}, {inspected.validity}
+          This spot
         </span>
         <div className="flex items-center gap-1">
           <SourceBadge id={manifest?.elevationProvenanceId ?? 'usgs-hirise-dtm'} />
-          <Button variant="ghost" size="icon-sm" aria-label="Clear selected cell" className="size-7" onClick={() => inspect(null)}>
+          <Button variant="ghost" size="icon-sm" aria-label="Clear selected spot" className="size-7" onClick={() => inspect(null)}>
             <X />
           </Button>
         </div>
       </div>
       <p className="num pr-1.5 pb-0.5 text-fg-2">
+        <span className="block text-fg">
+          {inspected.slopeDeg === null ? (validityIssue(inspected.validity) ?? 'Slope unknown') : `${formatDegrees(inspected.slopeDeg)} slope, ${slopeWord(inspected.slopeDeg)}`}
+        </span>
+        {inspected.elevationM !== null && `Height ${formatMetres(inspected.elevationM, 1)}`}
         {inspected.geo && (
           <span className="block">
             {formatGeo(inspected.geo.lonEast, 'lon')}, {formatGeo(inspected.geo.latNorth, 'lat')}
           </span>
         )}
-        {formatMetres(inspected.elevationM, 1)}, slope {inspected.slopeDeg === null ? 'unknown' : formatDegrees(inspected.slopeDeg)}
       </p>
     </div>
   )
@@ -291,17 +298,17 @@ export function CoordinateBar({ className, quiet }: { className?: string; quiet?
           {issue ? (
             <span className="truncate text-fg">
               {sample.validity === 'slope-unknown'
-                ? `${formatMetres(sample.elevationM, 1)}, slope unknown`
-                : `Unknown: ${issue.split('.')[0]!.toLowerCase()}`}
+                ? `Height ${formatMetres(sample.elevationM, 1)}, slope unknown`
+                : issue}
             </span>
           ) : (
             <span className="text-fg">
-              {formatMetres(sample.elevationM, 1)}, {formatDegrees(sample.slopeDeg)} slope
+              {formatDegrees(sample.slopeDeg)} slope, height {formatMetres(sample.elevationM, 1)}
             </span>
           )}
         </div>
       ) : quiet || cardShown ? null : (
-        <span className="truncate">Select the map to read elevation and slope</span>
+        <span className="truncate">Tap the map to check a spot</span>
       )}
     </div>
   )
@@ -317,8 +324,8 @@ export function PlacementBanner({ compact }: { compact?: boolean }) {
       {target && (
         <div className={cn(float, 'anim-rise flex max-w-[460px] items-center', compact ? 'gap-1.5 py-1 pr-1 pl-3' : 'gap-3 p-3 pl-4')}>
           <p className="min-w-0 flex-1 text-[13px]">
-            <span className="font-medium">Select a spot on the map for the {TARGET_LABEL[target]}</span>
-            <span className={compact ? 'sr-only' : 'block text-xs text-fg-2'}> Any cell with measured terrain at or below the slope limit works. Press Escape to cancel.</span>
+            <span className="font-medium">Tap the map to place the {TARGET_LABEL[target]}</span>
+            <span className={compact ? 'sr-only' : 'block text-xs text-fg-2'}> Red ground is too steep. Escape cancels.</span>
           </p>
           <Button size="sm" onClick={() => openEntry(target)}>
             Enter coordinates
@@ -363,7 +370,7 @@ export function CoordinateEntryDialog() {
     }
     let point: GridCoord | null = { x: n1, y: n2 }
     if (mode === 'geo') point = services.terrain.fromGeo({ lonEast: n1, latNorth: n2 })
-    if (!point) return setError('Longitude and latitude cannot be converted because terrain is not loaded')
+    if (!point) return setError('Ground data has not loaded, so longitude and latitude cannot be used yet')
     setError(null)
     // On refusal the dialog stays open and shows the reason plus the snap choice.
     useUiStore.setState({ placement: target })
@@ -381,12 +388,12 @@ export function CoordinateEntryDialog() {
   const range = manifest
     ? mode === 'grid'
       ? verified
-        ? `Grid metres from the south-west corner: x 0 to ${manifest.grid.widthM} m, y 0 to ${manifest.grid.heightM} m. These are projected metres; east-west they are about 5% longer than ground metres`
-        : `Terrain spans x 0 to ${manifest.grid.widthM} m and y 0 to ${manifest.grid.heightM} m`
+        ? `Counted from the bottom left corner. x 0 to ${manifest.grid.widthM}, y 0 to ${manifest.grid.heightM}. East to west, these run about 5% longer than metres on the ground`
+        : `Counted from the bottom left corner. x 0 to ${manifest.grid.widthM}, y 0 to ${manifest.grid.heightM}`
       : verified
-        ? `Planetocentric latitude, east-positive longitude (Mars 2000). Terrain covers ${geoRange}`
-        : 'Longitude and latitude use the nominal demo placement and are not a verified transform'
-    : 'Terrain is not loaded'
+        ? `The mapped area is ${geoRange} (planetocentric, Mars 2000)`
+        : 'Example positions, not real Mars locations'
+    : 'Ground data has not loaded'
 
   return (
     <Dialog
@@ -413,7 +420,7 @@ export function CoordinateEntryDialog() {
             setError(null)
           }}
           options={[
-            { value: 'grid', label: 'Grid metres' },
+            { value: 'grid', label: 'Metres on the map' },
             { value: 'geo', label: 'Longitude and latitude' },
           ]}
         />
@@ -452,7 +459,7 @@ export function CoordinateEntryDialog() {
             action={
               issue.snap && (
                 <Button size="sm" variant="primary" className="h-auto min-h-8 whitespace-normal py-2 text-left" onClick={confirmSnap}>
-                  Use nearest usable cell, {formatMetres(issue.snapDistanceM, 0)} away
+                  Use nearest usable spot, {formatMetres(issue.snapDistanceM, 0)} away
                 </Button>
               )
             }
@@ -460,7 +467,7 @@ export function CoordinateEntryDialog() {
             {placementIssue(issue.validity, issue.slopeDeg, issue.maxSlopeDeg)}
             {issue.snap && (
               <span className="num block">
-                Nearest usable cell: x {formatGrid(issue.snap.x)}, y {formatGrid(issue.snap.y)}
+                Nearest usable spot: x {formatGrid(issue.snap.x)}, y {formatGrid(issue.snap.y)}
                 {issue.snapSlopeDeg !== null ? `, slope ${formatDegrees(issue.snapSlopeDeg)}` : ''}
               </span>
             )}
@@ -499,7 +506,7 @@ export function ImageryNotice({ className }: { className?: string }) {
       <StatusAlert
         live
         tone="bad"
-        title="Terrain data unavailable"
+        title="Ground data did not load"
         className={cn('w-[min(420px,calc(100vw-24px))] max-w-full bg-surface', className)}
         action={
           <Button size="sm" onClick={() => void init()}>
@@ -508,8 +515,10 @@ export function ImageryNotice({ className }: { className?: string }) {
           </Button>
         }
       >
-        {terrainError.detail}. Placement, routing and feasibility are blocked until terrain loads. Nothing is estimated in
-        its place
+        <p>You cannot plan a walk until it does.</p>
+        <Details title="Exact finding">
+          <p>{terrainError.detail}</p>
+        </Details>
       </StatusAlert>
     )
   }
@@ -518,7 +527,7 @@ export function ImageryNotice({ className }: { className?: string }) {
     <StatusAlert
       live
       tone="warn"
-      title="Map imagery unavailable"
+      title="The map picture did not load"
       className={cn('w-[min(420px,calc(100vw-24px))] max-w-full bg-surface', className)}
       action={
         <>
@@ -528,13 +537,16 @@ export function ImageryNotice({ className }: { className?: string }) {
           </Button>
           {hasRelief && basemapId !== 'dtm-hillshade' && (
             <Button size="sm" variant="ghost" onClick={() => setBasemap('dtm-hillshade')}>
-              Use DTM relief
+              Use shaded relief
             </Button>
           )}
         </>
       }
     >
-      {entry.error.detail}. Terrain data is loaded, so placement, routing and timing still work. No imagery is substituted
+      <p>Planning still works. Only the picture is missing.</p>
+      <Details title="Exact finding">
+        <p>{entry.error.detail}</p>
+      </Details>
     </StatusAlert>
   )
 }
@@ -557,7 +569,7 @@ export function RegistrationTag({ className }: { className?: string }) {
     <Tooltip label={layer.caveat} side="top">
       <div tabIndex={0} className={cn(float, 'flex h-9 items-center gap-2 px-2.5 text-xs text-fg-2 ', className)}>
         <Crosshair className="size-3.5 shrink-0 text-warn" aria-hidden />
-        <span className="hidden sm:inline">{basemapId === 'hirise-ortho' ? 'Overlay registration ±3 m' : 'Context imagery'}</span>
+        <span className="hidden sm:inline">{basemapId === 'hirise-ortho' ? 'Photo may sit 3 m off' : 'Picture for context'}</span>
         <span className="sr-only">{layer.caveat}</span>
       </div>
     </Tooltip>
@@ -570,7 +582,7 @@ export function DemoMapTag({ className }: { className?: string }) {
   return (
     <div className={cn(float, 'flex h-9 items-center gap-2 px-2.5 text-xs text-fg-2', className)}>
       <KindBadge kind="illustrative" />
-      <span className="hidden sm:inline">Demo terrain. Not Mars data</span>
+      <span className="hidden sm:inline">Invented ground, not Mars</span>
     </div>
   )
 }

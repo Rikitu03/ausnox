@@ -26,7 +26,7 @@ export function PlayButton({ size = 'icon' }: { size?: 'icon' | 'lg' | 'round' }
       {size === 'lg' && (playing ? 'Pause' : simS > 0 && simS < endS ? 'Resume' : 'Start')}
     </Button>
   )
-  return size !== 'lg' ? <Tooltip label={endS <= 0 ? 'Calculate a mission to simulate it' : label}>{button}</Tooltip> : button
+  return size !== 'lg' ? <Tooltip label={endS <= 0 ? 'Plan a walk first' : label}>{button}</Tooltip> : button
 }
 
 export function TransportControls() {

@@ -8,7 +8,7 @@ import { useDataStore } from '@/stores/dataStore'
 import { useMapStore } from '@/stores/mapStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { isRevealing, useUiStore } from '@/stores/uiStore'
-import { PALETTE } from '@/theme/palette'
+import { usePalette } from '@/theme/themeStore'
 import { prefersReducedMotion, tween } from '@/utils/motion'
 import { partialPath } from './routeReveal'
 
@@ -242,17 +242,18 @@ function GridLines({ widthM, heightM }: { widthM: number; heightM: number }) {
   return <Polyline positions={lines} pathOptions={{ color: '#fff', weight: 1, opacity: 0.3 }} />
 }
 
-const casing = (weight: number, opacity: number): L.PathOptions => ({ color: '#fff', weight, opacity })
+const casing = (color: string, weight: number, opacity: number): L.PathOptions => ({ color, weight, opacity })
 const OUT_MS = 850
 const BACK_MS = 750
 
 /** The route of the other mode, thin and dotted so it is never taken for the plan. */
 function OtherRoute({ route }: { route: RoundTripRoute }) {
+  const colors = usePalette()
   const lines = useMemo(() => [lls(route.outbound.path), lls(route.inbound.path)], [route])
   return (
     <>
-      <Polyline positions={lines} pathOptions={casing(4, 0.6)} />
-      <Polyline positions={lines} pathOptions={{ color: PALETTE.ink2, weight: 2, opacity: 0.9, dashArray: '1 6' }} />
+      <Polyline positions={lines} pathOptions={casing(colors.halo, 4, 0.6)} />
+      <Polyline positions={lines} pathOptions={{ color: colors.ink2, weight: 2, opacity: 0.9, dashArray: '1 6' }} />
     </>
   )
 }
@@ -262,6 +263,7 @@ function OtherRoute({ route }: { route: RoundTripRoute }) {
  * that replaces or outdates the route stops the drawing and leaves the whole line.
  */
 function RouteLines({ route, dim }: { route: RoundTripRoute; dim: boolean }) {
+  const colors = usePalette()
   const out = useMemo(() => lls(route.outbound.path), [route])
   const back = useMemo(() => lls(route.inbound.path), [route])
   const lines = useRef<Record<'outCasing' | 'out' | 'backCasing' | 'back', L.Polyline | null>>({ outCasing: null, out: null, backCasing: null, back: null })
@@ -288,16 +290,16 @@ function RouteLines({ route, dim }: { route: RoundTripRoute; dim: boolean }) {
   const opacity = dim ? 0.35 : 1
   return (
     <>
-      <Polyline ref={(p) => void (lines.current.outCasing = p)} positions={out} className="route" interactive={false} pathOptions={casing(7, opacity)} />
-      <Polyline ref={(p) => void (lines.current.backCasing = p)} positions={back} className="route" interactive={false} pathOptions={casing(6.5, opacity)} />
-      <Polyline ref={(p) => void (lines.current.out = p)} positions={out} className="route route-line" interactive={false} pathOptions={{ color: PALETTE.dusk, weight: 3.5, opacity }} />
-      {/* Return is dashed as well as darker, so the two legs differ without colour. */}
+      <Polyline ref={(p) => void (lines.current.outCasing = p)} positions={out} className="route" interactive={false} pathOptions={casing(colors.halo, 7, opacity)} />
+      <Polyline ref={(p) => void (lines.current.backCasing = p)} positions={back} className="route" interactive={false} pathOptions={casing(colors.halo, 6.5, opacity)} />
+      <Polyline ref={(p) => void (lines.current.out = p)} positions={out} className="route route-line" interactive={false} pathOptions={{ color: colors.dusk, weight: 3.5, opacity }} />
+      {/* Return is dashed as well as another colour, so the two legs differ without colour. */}
       <Polyline
         ref={(p) => void (lines.current.back = p)}
         positions={back}
         className="route route-line"
         interactive={false}
-        pathOptions={{ color: PALETTE.ink, weight: 3, opacity, dashArray: '7 6', lineCap: 'butt' }}
+        pathOptions={{ color: colors.ink, weight: 3, opacity, dashArray: '7 6', lineCap: 'butt' }}
       />
     </>
   )
@@ -335,6 +337,7 @@ function Point({ p, ...rest }: { p: GridCoord } & Omit<React.ComponentProps<type
 }
 
 export function MarsMap({ padding, showWalker }: { padding: MapPadding; showWalker: boolean }) {
+  const colors = usePalette()
   const manifest = useDataStore((s) => s.manifest)
   const layers = useDataStore((s) => s.layers)
   const waypoints = useDataStore((s) => s.waypoints)
@@ -381,7 +384,7 @@ export function MarsMap({ padding, showWalker }: { padding: MapPadding; showWalk
         ))}
       {features.grid && manifest && <GridLines widthM={manifest.grid.widthM} heightM={manifest.grid.heightM} />}
       {features.coverage && coverage.length > 2 && (
-        <Polygon positions={coverage} pathOptions={{ color: PALETTE.ink, weight: 1.5, opacity: 0.6, dashArray: '5 6', fill: false }} />
+        <Polygon positions={coverage} pathOptions={{ color: colors.ink, weight: 1.5, opacity: 0.6, dashArray: '5 6', fill: false }} />
       )}
       {compare && otherRoute?.status === 'ok' && <OtherRoute route={otherRoute.route} />}
       {okRoute && <RouteLines route={okRoute} dim={!current} />}
@@ -403,7 +406,7 @@ export function MarsMap({ padding, showWalker }: { padding: MapPadding; showWalk
       {config.habitat && (
         <Point p={config.habitat.position} icon={ICONS.habitat} title="Habitat, hypothetical" zIndexOffset={600}>
           <Tooltip direction="top" offset={[0, -14]}>
-            Hypothetical habitat
+            Habitat
           </Tooltip>
         </Point>
       )}
@@ -416,7 +419,7 @@ export function MarsMap({ padding, showWalker }: { padding: MapPadding; showWalk
           <Point p={issue.point} icon={ICONS.inspect} interactive={false} keyboard={false} />
           {issue.snap && (
             <>
-              <Polyline positions={issueLine} pathOptions={{ color: PALETTE.ink, weight: 2, dashArray: '3 5' }} />
+              <Polyline positions={issueLine} pathOptions={{ color: colors.ink, weight: 2, dashArray: '3 5' }} />
               <Point p={issue.snap} icon={ICONS.snap} interactive={false} keyboard={false} />
             </>
           )}

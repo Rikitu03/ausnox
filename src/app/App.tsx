@@ -9,7 +9,6 @@ import { Workspace } from '@/features/mission-control/Workspace'
 import { SummaryView } from '@/features/mission-summary/SummaryView'
 import { useIsRoomy } from '@/hooks/useMediaQuery'
 import { useSimulationClock } from '@/hooks/useSimulation'
-import { MISSION_DISCLAIMER } from '@ausnox/scientific-engine'
 import { dataMode } from '@/services'
 import { useDataStore } from '@/stores/dataStore'
 import { useMissionStore } from '@/stores/missionStore'
@@ -34,7 +33,7 @@ function BootScreen() {
     <div className="grid h-full place-items-center" role="status">
       <div className="flex flex-col items-center gap-4 text-fg-2">
         <Logo className="size-8 text-fg" />
-        <p className="text-[13px]">Loading terrain and map layers</p>
+        <p className="text-[13px]">Loading the map</p>
         <div className="h-0.5 w-40 overflow-hidden rounded-full bg-raised">
           <div className="h-full w-1/3 rounded-full bg-fg-2 [animation:boot_1.1s_var(--ease-out)_infinite_alternate]" />
         </div>
@@ -87,9 +86,7 @@ export function App() {
             </div>
           )}
           <p className="py-0.5 leading-4">
-            {dataMode === 'mock'
-              ? 'Educational Marswalk planning simulation. Terrain shown is illustrative demo data, not NASA or USGS data. Mission constraints are illustrative. Not for operational navigation'
-              : MISSION_DISCLAIMER}
+            {dataMode === 'mock' ? 'A learning tool on invented ground. Not for operational navigation' : 'A learning tool with example limits. Not for operational navigation'}
           </p>
         </footer>
         <ProvenanceDrawer />

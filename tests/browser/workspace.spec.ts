@@ -14,7 +14,7 @@ async function openMission(page: Page) {
     r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: TILE }),
   )
   await page.goto('/')
-  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).click()
+  await page.getByRole('button', { name: /^Use nearest usable spot,/ }).click()
   await expect(page.getByRole('button', { name: 'Start simulation', exact: true })).toBeEnabled()
 }
 
@@ -102,7 +102,7 @@ test('focus map in 2D and 3D: full workspace, camera kept, exact layout restored
   expect(c.width).toBeGreaterThan(page.viewportSize()!.width - 40)
   const aspect = await canvas.evaluate((n) => (n as HTMLCanvasElement).width / (n as HTMLCanvasElement).height)
   expect(aspect).toBeCloseTo(c.width / c.height, 1)
-  await page.getByRole('button', { name: 'Camera and inspect' }).click()
+  await page.getByRole('button', { name: 'Camera', exact: true }).click()
   await page.getByRole('button', { name: 'Focus route', exact: true }).click()
   await page.keyboard.press('Escape') // closes the popover, not focus mode
   await expect(page.getByRole('button', { name: 'Exit focus map' })).toBeVisible()
@@ -163,7 +163,7 @@ test('phone sheet: opens on one tab at a time, Escape lowers it, the map takes t
 
   const m = await box(page.locator('.map-window'))
   await page.mouse.click(m.x + m.width / 2, m.y + m.height * 0.4)
-  await expect(page.getByText(/^(Measured|Demo) terrain, /)).toBeVisible()
+  await expect(page.getByText(/^This spot/)).toBeVisible()
   await page.getByRole('button', { name: '3D terrain view', exact: true }).click()
   await expect(page.locator('canvas[aria-label^="3D Jezero"]')).toHaveAttribute('data-triangles', '80000')
 })

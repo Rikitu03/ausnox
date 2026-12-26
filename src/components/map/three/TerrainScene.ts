@@ -14,7 +14,7 @@ import { useMapStore } from '@/stores/mapStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { useSimStore } from '@/stores/simStore'
 import { useUiStore, type PlacementMeta } from '@/stores/uiStore'
-import { PALETTE } from '@/theme/palette'
+import { currentPalette, useThemeStore } from '@/theme/themeStore'
 import { snapshotAt } from '@/utils/simulation'
 import { createTerrainFrame, focusBounds, surfacePath, type WorldPoint } from './TerrainCoordinates'
 import { createTerrainMaterial } from './TerrainMaterial'
@@ -49,7 +49,8 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
   try {
     const scene = new Scene()
     // A dusty sky, for looks only. No fog: it would wash out the slope and elevation colours with distance.
-    scene.background = new Color(PALETTE.sand)
+    let colors = currentPalette()
+    scene.background = new Color(colors.sand)
     renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
     const gpu = renderer
     gpu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
@@ -80,9 +81,16 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     controls.screenSpacePanning = false
     controls.listenToKeyEvents(canvas)
 
-    const ambient = new AmbientLight('#fff3e5', 1.4)
-    const sun = new DirectionalLight('#fff4df', 2.2)
+    const ambient = new AmbientLight('#fff3e5')
+    const sun = new DirectionalLight('#fff4df')
     sun.position.set(-800, 1000, -650)
+    /** Lit relief dims with the page. Slope and elevation colours are unlit, so they always match their key. */
+    const light = () => {
+      const dark = useThemeStore.getState().theme === 'dark'
+      ambient.intensity = dark ? 0.75 : 1.3
+      sun.intensity = dark ? 1.35 : 2.1
+    }
+    light()
     scene.add(ambient, sun) // illustrative cartographic lighting, not modeled solar illumination
     let surface = createTerrainMaterial(manifest, raster, activeSurface(useUiStore.getState().overlays))
     cleanup.push(() => surface.dispose())
@@ -95,7 +103,7 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     const routes = new Group(), markers = new Group(), guides = new Group()
     scene.add(routes, markers, guides)
     cleanup.push(() => { disposeObjects(routes); disposeObjects(markers); disposeObjects(guides) })
-    // Simulated astronaut: a blue navigation arrow with a white rim, lying on the surface and
+    // Simulated astronaut: a blue navigation arrow with a rim, lying on the surface and
     // pointing along the direction of travel.
     const walker = new Group()
     const arrow = (scale: number, color: string, order: number) => {
@@ -105,7 +113,11 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
       m.renderOrder = order
       return m
     }
-    walker.add(arrow(1.3, '#ffffff', 6), arrow(1, PALETTE.dusk, 7))
+    const paintWalker = () => {
+      disposeObjects(walker)
+      walker.add(arrow(1.3, colors.halo, 6), arrow(1, colors.dusk, 7))
+    }
+    paintWalker()
     walker.visible = false
     scene.add(walker)
     cleanup.push(() => disposeObjects(walker))
@@ -201,11 +213,11 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
       l.renderOrder = 2
       return l
     }
-    /** A route line of constant screen width, drawn over a white casing like the one on the 2D map. */
+    /** A route line of constant screen width, drawn over a casing like the one on the 2D map. */
     const routeLine = (points: WorldPoint[], color: string, { dashed = false, width = 4, opacity = 1 } = {}) => {
       const geometry = new LineGeometry().setPositions(points.flatMap((p) => [p.x, p.y, p.z]))
       const options = { depthTest: false, transparent: true, opacity }
-      const casing = new Line2(geometry, new LineMaterial({ ...options, color: '#ffffff', linewidth: width + 3.5 }))
+      const casing = new Line2(geometry, new LineMaterial({ ...options, color: colors.halo, linewidth: width + 3.5 }))
       const core = new Line2(geometry, new LineMaterial({ ...options, color, linewidth: width, dashed, dashSize: 11, gapSize: 9 }))
       core.computeLineDistances()
       casing.renderOrder = 3
@@ -219,7 +231,7 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     }
     const marker = (point: GridCoord, label: string, kind: 'habitat' | 'destination' | 'stop' | 'target' | 'inspect' | 'snap', meta?: PlacementMeta, showLabel = true) => {
       const w = frame.surface(point, 2)
-      const color = kind === 'destination' || kind === 'target' ? PALETTE.hematite : PALETTE.ink
+      const color = kind === 'destination' || kind === 'target' ? colors.hematite : colors.ink
       const geometry = kind === 'habitat' ? new BoxGeometry(13, 13, 13) : kind === 'destination' ? new ConeGeometry(9, 23, 10) : new SphereGeometry(kind === 'target' ? 4 : 6, 10, 8)
       // Transparent only so it is drawn after the routes, which are transparent too.
       const m = new Mesh(geometry, new MeshBasicMaterial({ color, depthTest: false, transparent: true, wireframe: kind === 'stop' || kind === 'target' || kind === 'snap' }))
@@ -280,16 +292,16 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
         routeVertices = outbound.length + inbound.length
         const stale = mission.stale || mission.status !== 'done'
         const opacity = stale ? 0.35 : 1
-        routes.add(...routeLine(outbound, PALETTE.dusk, { opacity }), ...routeLine(inbound, PALETTE.ink, { dashed: true, width: 3.5, opacity }))
+        routes.add(...routeLine(outbound, colors.dusk, { opacity }), ...routeLine(inbound, colors.ink, { dashed: true, width: 3.5, opacity }))
       })
       if (ui.compare) {
         const other = mission.routes[mission.config.routeMode === 'shortest' ? 'lower-slope' : 'shortest']
-        if (other?.status === 'ok') attempt(() => routes.add(...[other.route.outbound, other.route.inbound].flatMap((leg) => routeLine(surfacePath(leg.path, frame, manifest.grid.cellSizeM), PALETTE.ink2, { dashed: true, width: 2, opacity: 0.6 }))))
+        if (other?.status === 'ok') attempt(() => routes.add(...[other.route.outbound, other.route.inbound].flatMap((leg) => routeLine(surfacePath(leg.path, frame, manifest.grid.cellSizeM), colors.ink2, { dashed: true, width: 2, opacity: 0.6 }))))
       }
       canvas.dataset.routeVertices = String(routeVertices)
       const c = mission.config
       if (ui.features.waypoints) for (const wp of useDataStore.getState().waypoints) attempt(() => marker(wp.position, wp.title, 'target', { label: wp.title, waypointId: wp.id, durationMin: wp.suggestedDurationMin }, c.destination?.waypointId !== wp.id && !c.stops.some((s) => s.waypointId === wp.id)))
-      if (c.habitat) attempt(() => marker(c.habitat!.position, 'Hypothetical habitat', 'habitat'))
+      if (c.habitat) attempt(() => marker(c.habitat!.position, 'Habitat', 'habitat'))
       if (c.destination) attempt(() => marker(c.destination!.position, 'Destination', 'destination'))
       c.stops.forEach((s, i) => attempt(() => marker(s.position, `Science stop ${i + 1}`, 'stop')))
       if (ui.inspected && !ui.placementIssue) attempt(() => marker(ui.inspected!.grid, 'Selected cell', 'inspect'))
@@ -308,7 +320,7 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
       disposeObjects(guides)
       const ui = useUiStore.getState()
       try {
-        if (ui.features.coverage) guides.add(guide(surfacePath(boundaryPoints(), frame, manifest.grid.cellSizeM), PALETTE.ink, 0.6))
+        if (ui.features.coverage) guides.add(guide(surfacePath(boundaryPoints(), frame, manifest.grid.cellSizeM), colors.ink, 0.6))
         if (ui.features.grid) {
           const dx = manifest.grid.widthM / raster.widthCells / 2, dy = manifest.grid.heightM / raster.heightCells / 2
           for (let x = 500; x < manifest.grid.widthM; x += 500) guides.add(guide(surfacePath([{ x, y: dy }, { x, y: manifest.grid.heightM - dy }], frame, manifest.grid.cellSizeM), '#ffffff', 0.45))
@@ -327,6 +339,13 @@ export function createTerrainScene(host: HTMLDivElement, compass: HTMLSpanElemen
     }
     cleanup.push(useMissionStore.subscribe((s, previous) => {
       if (s.config !== previous.config || s.routes !== previous.routes || s.status !== previous.status || s.stale !== previous.stale) update()
+    }))
+    cleanup.push(useThemeStore.subscribe(() => {
+      colors = currentPalette()
+      ;(scene.background as Color).set(colors.sand)
+      light()
+      paintWalker()
+      update()
     }))
     cleanup.push(useSimStore.subscribe((s, previous) => { if (s.simS !== previous.simS) updateWalker() }))
     const focusPoint = (p: GridCoord) => fit([frame.surface(p)])

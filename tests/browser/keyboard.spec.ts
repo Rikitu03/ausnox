@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const calculate = async (page: Page) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).click()
+  await page.getByRole('button', { name: /^Use nearest usable spot,/ }).click()
   await expect(page.getByRole('button', { name: 'Start simulation', exact: true })).toBeEnabled()
 }
 
@@ -29,7 +29,7 @@ test('tablet: source drawer and coordinate dialog return focus inside the sheet,
   await page.keyboard.press('Enter')
   const sheet = page.getByRole('tabpanel', { name: 'Mission planner' })
   await expect(sheet).toBeVisible()
-  const details = sheet.locator('summary').filter({ hasText: 'Planning details' })
+  const details = sheet.locator('summary').filter({ hasText: 'How routes are chosen' })
   await details.focus()
   await page.keyboard.press('Enter')
   const source = sheet.getByRole('button', { name: /Show source:/ }).first()
@@ -91,13 +91,13 @@ test('a whole mission can be planned, calculated, simulated and read from the ke
   await expect(page.getByRole('button', { name: 'Pause simulation' })).toBeFocused()
   await tabTo(page.getByRole('button', { name: 'Full summary' }))
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Daylight and timing' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your day on Mars' })).toBeVisible()
 })
 
 test('with reduced motion nothing is still moving 100 ms after Calculate', async ({ page }) => {
   await calculate(page)
   await page.getByRole('tab', { name: 'Setup' }).click()
-  await page.getByRole('radiogroup', { name: 'Route preference' }).getByText('Lower slope', { exact: true }).click()
+  await page.getByRole('radiogroup', { name: 'Route preference' }).getByText('Gentler slopes', { exact: true }).click()
   await page.getByRole('button', { name: 'Recalculate mission' }).click()
   await expect(page.getByRole('status', { name: 'Mission verdict' })).toBeVisible()
   await page.waitForTimeout(100)

@@ -7,7 +7,8 @@ import { useMissionStore } from '@/stores/missionStore'
 import { useSimStore } from '@/stores/simStore'
 import { isRevealing } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
-import { formatDuration, formatLtst } from '@/utils/format'
+import { formatLtst } from '@/utils/format'
+import { formatElapsed } from '@/utils/plain'
 import { skyGradient, stripBlocks, sunAt, type StripBlock } from './sky'
 
 const BLOCK_STYLE: Record<StripBlock['kind'], string> = {
@@ -52,11 +53,11 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
   const at = (s: number) => planStart + s / MARS_HOUR_SECONDS
 
   const summary = day
-    ? `Modelled daylight from ${formatLtst(day.sunriseLtstHours)} to ${formatLtst(day.sunsetLtstHours)} local true solar time.` +
+    ? `Modelled daylight from ${formatLtst(day.sunriseLtstHours)} to ${formatLtst(day.sunsetLtstHours)} Mars time.` +
       (current && okAssessment?.totalMissionS != null
-        ? ` Mission planned from ${formatLtst(planStart)} to ${formatLtst(at(okAssessment.totalMissionS))}.` +
+        ? ` Walk planned from ${formatLtst(planStart)} to ${formatLtst(at(okAssessment.totalMissionS))}.` +
           (blocks.some((b) => b.label) ? ` ${blocks.find((b) => b.label)!.label}.` : '')
-        : ' No mission plan to show.')
+        : ' No walk planned yet.')
     : ''
 
   // Where a finger landed, until it has clearly moved along the strip. It may be starting to scroll the page.
@@ -100,9 +101,10 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
           value={Math.round(simS)}
           disabled={endS <= 0}
           onChange={(e) => seek(Number(e.target.value))}
-          aria-valuetext={`${formatLtst(snapshot.ltstHours)} local solar time, T plus ${formatDuration(simS)}`}
+          aria-valuetext={`${formatLtst(snapshot.ltstHours)} Mars time, ${formatElapsed(simS)}`}
         />
-        <div ref={band} className={cn('sky-band', !day && 'hatch bg-raised')} style={day ? { background: skyGradient(day) } : undefined} data-sky={day ? '' : undefined}>
+        <div ref={band} className={cn('sky-band', !day && 'hatch bg-raised')} data-sky={day ? '' : undefined}>
+          {day && <div className="sky-paint absolute inset-0" style={{ background: skyGradient(day) }} aria-hidden />}
           {day ? (
             <svg
               viewBox="0 0 100 100"
@@ -115,7 +117,7 @@ export function DaylightTimeline({ className, large }: { className?: string; lar
             </svg>
           ) : (
             <p className="absolute inset-0 grid place-items-center text-[13px]">
-              <span className="rounded-md bg-surface px-2 py-0.5">Daylight window unknown</span>
+              <span className="rounded-md bg-surface px-2 py-0.5">Daylight unknown</span>
             </p>
           )}
           <div ref={lane} className={cn('sky-lane', !current && 'opacity-45')} aria-hidden>
@@ -177,10 +179,10 @@ export function TimelineKey() {
         </li>
       ))}
       <li className="flex items-center gap-1.5">
-        <span className="h-2.5 w-6 rounded-[3px]" style={{ background: 'linear-gradient(90deg,var(--color-night),var(--color-dawn),var(--color-day))' }} aria-hidden />
+        <span className="sky-paint h-2.5 w-6 rounded-[3px]" style={{ background: 'linear-gradient(90deg,var(--color-night),var(--color-dawn),var(--color-day))' }} aria-hidden />
         Night to day
       </li>
-      <li className="basis-full text-fg-3">Sun position shows time, not height. Sky colours are decorative.</li>
+      <li className="basis-full text-fg-3">The Sun’s height and the sky colours are only for looks.</li>
     </ul>
   )
 }

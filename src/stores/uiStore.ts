@@ -232,7 +232,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     if (!issue?.snap) return
     const mission = useMissionStore.getState()
     const finishSample = issue.target === 'destination' && mission.sampleDestinationPending
-    const meta = issue.meta ? { ...issue.meta, label: `${issue.meta.label} (nearest usable cell)` } : null
+    const meta = issue.meta ? { ...issue.meta, label: `${issue.meta.label} (nearest usable spot)` } : null
     apply(issue.target, issue.snap, meta)
     set({ placement: null, placementIssue: null, coordinateEntry: null })
     if (finishSample) {

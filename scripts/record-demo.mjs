@@ -27,15 +27,15 @@ const ready = () => expect(page.getByRole('button', { name: 'Start simulation', 
 try {
   caption('AUSNOX | Jezero crater, Mars\nReal NASA/USGS observations. A hypothetical Marswalk.')
   await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 })
-  await page.getByRole('button', { name: /Use nearest usable cell,/ }).click()
+  await page.getByRole('button', { name: /Use nearest usable spot,/ }).click()
   await ready()
   await expect(page.getByText('Feasible under selected assumptions', { exact: true }).first()).toBeVisible()
   await hold(9000)
 
   caption('Compare shortest traversable and lower-slope routes.\nOutbound and return legs are calculated independently.')
-  await page.getByRole('radiogroup', { name: 'Route preference' }).getByRole('radio', { name: 'Lower slope', exact: true }).press('Space')
+  await page.getByRole('radiogroup', { name: 'Route preference' }).getByRole('radio', { name: 'Gentler slopes', exact: true }).press('Space')
   await ready()
-  const comparison = page.locator('summary').filter({ hasText: /Compare route options|Route comparison/ })
+  const comparison = page.locator('summary').filter({ hasText: /Compare both routes|Route comparison/ })
   if (await comparison.count()) {
     await comparison.click()
     await comparison.scrollIntoViewIfNeeded()
@@ -51,14 +51,14 @@ try {
 
   caption('Review both route legs, walking time and science stops.\nThe return margin accounts for the selected reserve.')
   await page.getByRole('button', { name: 'Full summary', exact: true }).click()
-  await page.getByRole('heading', { name: 'Outbound route', exact: true }).scrollIntoViewIfNeeded()
-  await expect(page.getByRole('heading', { name: 'Return route', exact: true })).toBeVisible()
+  await page.getByRole('heading', { name: 'Walk out', exact: true }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('heading', { name: 'Walk back', exact: true })).toBeVisible()
   await hold(10000)
 
   caption('Move the simulated start to 14:00 Mars local solar time.\nThe original science activities still fit the window.')
   await navigation('Mission control').click()
-  await page.getByRole('button', { name: /^Advanced assumptions/ }).click()
-  await page.getByRole('spinbutton', { name: 'Mission start, Mars clock hours', exact: true }).fill('14')
+  await page.getByRole('button', { name: /^Speed, limits and start time/ }).click()
+  await page.getByRole('spinbutton', { name: 'Start time, Mars clock hours', exact: true }).fill('14')
   await ready()
   await expect(page.getByText('Feasible under selected assumptions', { exact: true }).first()).toBeVisible()
   await page.getByText('Feasible under selected assumptions', { exact: true }).first().scrollIntoViewIfNeeded()
@@ -73,7 +73,7 @@ try {
 
   caption('Every source distinguishes observations, calculations and assumptions.\nX2b image registration remains unresolved; small hazards are not resolved.')
   await navigation('Data sources').click()
-  await expect(page.getByRole('heading', { name: 'Data sources and methods', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Where the data comes from', exact: true })).toBeVisible()
   await hold(9000)
 
   caption('NASA observations change a Marswalk decision.\nEducational simulation. Not operational navigation or NASA-endorsed safety advice.')

@@ -63,7 +63,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
     <span className="relative block">
       <select
         className={cn(
-          'tap h-9 w-full appearance-none rounded-ctl border border-edge bg-surface pr-8 pl-3 text-[13px] text-fg transition-colors duration-150 hover:bg-white disabled:opacity-45',
+          'tap h-9 w-full appearance-none rounded-ctl border border-edge bg-surface pr-8 pl-3 text-[13px] text-fg transition-colors duration-150 hover:bg-raised disabled:opacity-45',
           className,
         )}
         {...props}

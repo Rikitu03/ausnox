@@ -36,7 +36,7 @@ function layersFor(d: TerrainDataset | null, trek: (id: string) => TrekStatus): 
     mission,
     provenanceId: c.id,
     availability: trek(c.id) === 'failed' ? 'unavailable' : 'available',
-    availabilityNote: trek(c.id) === 'failed' ? 'NASA Mars Trek did not serve a test tile. Try again later or use the DTM relief' : null,
+    availabilityNote: trek(c.id) === 'failed' ? 'NASA Mars Trek did not answer. Try again later or use Shaded relief' : null,
     illustrative: false,
     defaultVisible,
     legend: null,
@@ -57,10 +57,10 @@ function layersFor(d: TerrainDataset | null, trek: (id: string) => TrekStatus): 
   }
   const metres = (v: number) => (Number.isFinite(v) ? `${Math.round(v).toLocaleString('en-US')} m` : '—')
   return [
-    trekLayer(TREK_LAYERS['hirise-ortho'], 'HiRISE orthomosaic, 25 cm', 'MRO · HiRISE', true, REGISTRATION_CAVEAT),
+    trekLayer(TREK_LAYERS['hirise-ortho'], 'Close-up photo', 'MRO · HiRISE', true, REGISTRATION_CAVEAT),
     {
       id: 'dtm-hillshade',
-      title: 'Shaded relief from the HiRISE DTM',
+      title: 'Shaded relief',
       role: 'basemap',
       mission: 'MRO · HiRISE DTM (USGS), rendered by Ausnox',
       provenanceId: 'usgs-hirise-dtm',
@@ -69,7 +69,7 @@ function layersFor(d: TerrainDataset | null, trek: (id: string) => TrekStatus): 
       illustrative: false,
       defaultVisible: false,
       legend: {
-        title: 'Relief lit from the north-west at 45°, a visual aid computed from elevation. Not an image of Mars',
+        title: 'Shadows drawn from the height data. Not a photo',
         unit: null,
         stops: [
           { label: 'Facing the light', color: 'rgb(236 220 199)', pattern: 'solid' },
@@ -80,21 +80,21 @@ function layersFor(d: TerrainDataset | null, trek: (id: string) => TrekStatus): 
     },
     trekLayer(
       TREK_LAYERS['ctx-mosaic'],
-      'CTX mosaic, 6 m',
+      'Wider photo',
       'MRO · CTX',
       false,
       'Regional context imagery. Registration against the DTM was not measured for this layer',
     ),
     trekLayer(
       TREK_LAYERS['mola-shade'],
-      'MOLA colour hillshade, 463 m',
+      'Whole-region relief',
       'MGS · MOLA',
       false,
       'Regional context only: one pixel is about 460 m. Zoom out to see the crater',
     ),
     {
       id: 'elevation',
-      title: 'Elevation',
+      title: 'Height',
       role: 'overlay',
       mission: 'MRO · HiRISE DTM (USGS)',
       provenanceId: 'usgs-hirise-dtm',
@@ -103,7 +103,7 @@ function layersFor(d: TerrainDataset | null, trek: (id: string) => TrekStatus): 
       illustrative: false,
       defaultVisible: false,
       legend: {
-        title: 'Elevation above the Mars areoid',
+        title: 'Metres from Mars zero level',
         unit: 'm',
         stops: ELEVATION_RAMP.map((c, i) => ({
           label: i === 0 ? metres(min) : i === ELEVATION_RAMP.length - 1 ? metres(max) : i === 1 ? 'Lower' : 'Higher',
@@ -124,7 +124,7 @@ function layersFor(d: TerrainDataset | null, trek: (id: string) => TrekStatus): 
       illustrative: false,
       defaultVisible: true,
       legend: {
-        title: 'Slope from the 2 m DTM (about 4 m baseline)',
+        title: 'How steep the ground is',
         unit: null,
         stops: [
           ...SLOPE_CLASSES.slice(1).map((c) => ({
@@ -132,7 +132,7 @@ function layersFor(d: TerrainDataset | null, trek: (id: string) => TrekStatus): 
             color: `rgb(${c.rgba[0]} ${c.rgba[1]} ${c.rgba[2]} / ${Math.min(1, c.rgba[3] / 170)})`,
             pattern: c.pattern,
           })),
-          { label: 'Slope unknown', color: 'rgb(150 150 150 / 0.7)', pattern: 'hatch' as const },
+          { label: 'Unknown', color: 'rgb(150 150 150 / 0.7)', pattern: 'hatch' as const },
         ],
       },
       caveat: 'Over imagery the grid may look shifted by up to about 3 m (check X2b, unresolved)',

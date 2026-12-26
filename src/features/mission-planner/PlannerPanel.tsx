@@ -1,6 +1,6 @@
 import { Flag, House, Pencil } from 'lucide-react'
 import { useId, useState, type ReactNode, type SelectHTMLAttributes } from 'react'
-import { Details, FEASIBILITY, Section, StatusAlert } from '@/components/layout/primitives'
+import { Details, FEASIBILITY, Points, Section, StatusAlert } from '@/components/layout/primitives'
 import { KindBadge, SourceBadge } from '@/components/provenance/Provenance'
 import { Button } from '@/components/ui/button'
 import { Collapsible, NumberField, Segmented, Select, Switch } from '@/components/ui/controls'
@@ -13,27 +13,28 @@ import { useMissionStore } from '@/stores/missionStore'
 import { useUiStore, type PlacementTarget } from '@/stores/uiStore'
 import { formatDegrees, formatGeo, formatGrid, formatLtst, formatMargin, formatMetres } from '@/utils/format'
 import { cn } from '@/utils/cn'
+import { plainVerdict, slopeWord } from '@/utils/plain'
 import { validityIssue } from '@/utils/validation'
 import { PlacementNotice } from './PlacementNotice'
 
-/** Slope and elevation under a place, or why they are unknown. */
+/** How steep a place is, or why that is unknown. */
 function TerrainLine({ position }: { position: GridCoord }) {
   // Re-read terrain whenever it reloads.
   useDataStore((s) => s.revision)
   const sample = services.terrain.sample(position)
   const issue = validityIssue(sample.validity)
   return issue ? (
-    <p className="text-[13px] text-bad">Unknown terrain: {issue}</p>
+    <p className="text-[13px] text-bad">{issue}</p>
   ) : (
     <p className="text-[13px] text-fg-2">
-      {formatDegrees(sample.slopeDeg)} slope, {formatMetres(sample.elevationM, 1)}
+      {formatDegrees(sample.slopeDeg)} slope, {slopeWord(sample.slopeDeg!)}
     </p>
   )
 }
 
 function Coordinates({ position }: { position: GridCoord }) {
   useDataStore((s) => s.revision)
-  const { geo } = services.terrain.sample(position)
+  const { geo, elevationM } = services.terrain.sample(position)
   const nominal = useDataStore((s) => s.manifest?.georeference.kind !== 'verified')
   return (
     <div className="text-xs leading-5 text-fg-2">
@@ -45,7 +46,8 @@ function Coordinates({ position }: { position: GridCoord }) {
           {formatGeo(geo.lonEast, 'lon')}, {formatGeo(geo.latNorth, 'lat')}
         </p>
       )}
-      <p>{nominal ? 'Nominal coordinates; not a verified transform.' : 'Planetocentric coordinates, Mars 2000.'}</p>
+      <p>Height {formatMetres(elevationM, 1)}, from Mars zero level</p>
+      {nominal && <p>Example position, not a real Mars location</p>}
     </div>
   )
 }
@@ -158,11 +160,14 @@ function PlanState() {
       <p className="plan-state mt-3 flex items-start gap-2 text-[13px]" role="status">
         <f.icon className={cn('size-5 shrink-0', f.color)} aria-hidden />
         <span className="min-w-0">
-          <span className="plan-state-full block">{f.label}</span>
+          <span className="plan-state-full block">
+            <span className="block font-medium">{plainVerdict(okAssessment)}</span>
+            <span className="block text-fg-2">{f.label}</span>
+          </span>
           <span className="plan-state-brief hidden">{f.short}</span>
           {okAssessment.returnMarginS !== null && (
             <span className="block text-fg-2">
-              <span className="plan-state-full">Return margin </span>
+              <span className="plan-state-full">Time to spare </span>
               <SettlingNumber value={okAssessment.returnMarginS} format={formatMargin} />
             </span>
           )}
@@ -173,12 +178,12 @@ function PlanState() {
   return (
     <p className="plan-state mt-3 text-[13px] text-fg-2" role="status">
       {status === 'calculating'
-        ? 'Calculating both route modes'
+        ? 'Working out both routes'
         : stale
-          ? 'Inputs changed. Shown results are out of date'
+          ? 'You changed the plan. Calculate it again'
           : status === 'idle'
             ? 'Not calculated yet'
-            : 'The mission could not be assessed. Result explains why'}
+            : 'The plan could not be checked. See Result'}
     </p>
   )
 }
@@ -213,11 +218,11 @@ export function PlannerPanel() {
   const waypointOptions = (
     <>
       <option value="" disabled>
-        {waypointsError ? 'Waypoints unavailable' : waypoints.length === 0 ? 'No science waypoints listed' : 'Science waypoints'}
+        {waypointsError ? 'The list did not load' : waypoints.length === 0 ? 'No places listed' : 'Places to visit'}
       </option>
       {waypoints.map((w) => (
         <option key={w.id} value={w.id}>
-          {w.title} ({w.labelQuality === 'cited' ? 'cited rover position' : 'illustrative'})
+          {w.title} ({w.labelQuality === 'cited' ? 'real rover stop' : 'example'})
         </option>
       ))}
     </>
@@ -248,7 +253,7 @@ export function PlannerPanel() {
             <Pencil aria-hidden />
           </div>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] text-fg-2">{isDemo ? 'Sample mission' : 'Hypothetical Marswalk'}</p>
+            <p className="text-[13px] text-fg-2">{isDemo ? 'Sample walk' : 'Your walk'}</p>
             <div className="-mr-2.5 flex">
               <Tooltip label="Load the sample mission">
                 <Button size="sm" variant="ghost" onClick={() => useUiStore.getState().loadSample()}>
@@ -266,8 +271,8 @@ export function PlannerPanel() {
 
         {terrainError && (
           <Section>
-            <StatusAlert tone="bad" title="Terrain data unavailable">
-              Locations cannot be checked or placed until terrain loads
+            <StatusAlert tone="bad" title="Ground data did not load">
+              You can place spots once it loads.
             </StatusAlert>
           </Section>
         )}
@@ -281,10 +286,10 @@ export function PlannerPanel() {
                   <House />
                 </span>
               }
-              name={config.habitat ? 'Hypothetical habitat' : 'No habitat yet'}
+              name={config.habitat ? 'Habitat' : 'No habitat yet'}
               spoken="Habitat"
               position={config.habitat?.position ?? null}
-              empty="Any cell with terrain data works. The habitat is fictional."
+              empty="Where the walk starts and ends."
               target="habitat"
               aside={<KindBadge kind="simulated" className="mt-0.5" />}
             />
@@ -319,19 +324,19 @@ export function PlannerPanel() {
             ))}
             <Leg
               marker={
-                <span className="pin rounded-full bg-science text-white" aria-hidden>
+                <span className="pin rounded-full bg-science text-bg" aria-hidden>
                   <Flag />
                 </span>
               }
               name={config.destination?.label ?? 'No destination yet'}
               spoken="Destination"
               position={config.destination?.position ?? null}
-              empty="Place it on the map or choose a listed waypoint."
+              empty="Where you want to go."
               target="destination"
               actions={
                 <LinkSelect
-                  text="Choose waypoint"
-                  aria-label="Use a science waypoint as the destination"
+                  text="Choose from list"
+                  aria-label="Choose the destination from the list"
                   value={config.destination?.waypointId ?? ''}
                   disabled={waypoints.length === 0}
                   onChange={(e) => pickWaypoint(e.target.value, 'destination')}
@@ -356,42 +361,43 @@ export function PlannerPanel() {
           </ol>
           <div className="mt-1 flex flex-wrap items-center gap-x-3.5 pl-[42px]">
             <Button size="sm" variant="link" onClick={() => startPlacement('stop')} disabled={!!terrainError}>
-              Add stop on map
+              Add a stop on the map
             </Button>
             {waypoints.length > 0 && (
-              <LinkSelect text="Add a waypoint" aria-label="Add a science waypoint as a stop" value="" onChange={(e) => pickWaypoint(e.target.value, 'stop')}>
+              <LinkSelect text="Add from list" aria-label="Add a stop from the list" value="" onChange={(e) => pickWaypoint(e.target.value, 'stop')}>
                 {waypointOptions}
               </LinkSelect>
             )}
           </div>
-          <p className="pl-[42px] text-xs text-fg-3">Stops are visited in this order, then the destination.</p>
         </Section>
 
-        <Section title="Route preference">
+        <Section title="Which way?">
           <Segmented<RouteMode>
             label="Route preference"
             value={config.routeMode}
             onChange={m.setRouteMode}
             options={[
-              { value: 'shortest', label: 'Shortest traversable' },
-              { value: 'lower-slope', label: 'Lower slope' },
+              { value: 'shortest', label: 'Shortest walk' },
+              { value: 'lower-slope', label: 'Gentler slopes' },
             ]}
           />
-          <Details title="Planning details">
-            <p>
-              Shortest traversable minimizes distance on known terrain under the slope limit. Lower slope accepts
-              extra distance to prefer gentler ground. This preference does not minimize total ascent or energy.
-            </p>
-            <p className="text-xs break-all">Mission ID {config.id}</p>
+          <Details title="How routes are chosen">
+            <Points
+              items={[
+                { lead: 'Shortest walk', text: 'The fewest metres on ground you allow.' },
+                { lead: 'Gentler slopes', text: 'A longer way round to stay on easier ground. It may still climb.' },
+                { lead: 'Never crossed', text: 'Ground that is too steep, or that has no data.' },
+              ]}
+            />
             <SourceBadge id="route-geometry" />
           </Details>
         </Section>
 
         <Section className="pt-0">
           <div className="border-t border-line pt-2">
-          <Collapsible title="Walking speed, reserve and other assumptions" hint="Illustrative values, not NASA operational limits">
+          <Collapsible title="Speed, limits and start time" hint="Example values you can change, not NASA limits">
             <div className="space-y-3">
-              <AssumptionRow label="Walking speed" hint="Constant on all terrain">
+              <AssumptionRow label="Walking speed" hint="The same on all ground">
                 <NumberField
                   label="Walking speed"
                   hideLabel
@@ -401,9 +407,9 @@ export function PlannerPanel() {
                   unit="m/s"
                 />
               </AssumptionRow>
-              <AssumptionRow label="Slope limit" hint="Steeper cells are blocked">
+              <AssumptionRow label="Steepest slope allowed" hint="Steeper ground is off limits">
                 <NumberField
-                  label="Slope limit"
+                  label="Steepest slope allowed"
                   hideLabel
                   value={a.maxSlopeDeg}
                   onCommit={(v) => m.setAssumption('maxSlopeDeg', v)}
@@ -411,7 +417,7 @@ export function PlannerPanel() {
                   unit="°"
                 />
               </AssumptionRow>
-              <AssumptionRow label="Reserve" hint="Kept free before the deadline">
+              <AssumptionRow label="Reserve" hint="Time you keep in hand">
                 <NumberField
                   label="Reserve"
                   hideLabel
@@ -421,9 +427,9 @@ export function PlannerPanel() {
                   unit="min"
                 />
               </AssumptionRow>
-              <AssumptionRow label="Mission start" hint={`${formatLtst(a.startLtstHours)} local true solar time`}>
+              <AssumptionRow label="Start time" hint={`${formatLtst(a.startLtstHours)} on the Mars clock`}>
                 <NumberField
-                  label="Mission start, Mars clock hours"
+                  label="Start time, Mars clock hours"
                   hideLabel
                   value={a.startLtstHours}
                   onCommit={(v) => m.setAssumption('startLtstHours', v)}
@@ -431,9 +437,9 @@ export function PlannerPanel() {
                   unit="h"
                 />
               </AssumptionRow>
-              <AssumptionRow label="Warning threshold" hint="Margin that triggers a warning">
+              <AssumptionRow label="Warning level" hint="Warn me below this much to spare">
                 <NumberField
-                  label="Warning threshold"
+                  label="Warning level"
                   hideLabel
                   value={a.warningMarginMin}
                   onCommit={(v) => m.setAssumption('warningMarginMin', v)}
@@ -444,7 +450,7 @@ export function PlannerPanel() {
               <div>
                 <div className="mb-1 flex items-center justify-between">
                   <label htmlFor={`${nameId}-solar`} className="text-[13px]">
-                    Daylight scenario
+                    Which Mars day
                   </label>
                   <SourceBadge id="mars24-solar" />
                 </div>
@@ -454,7 +460,7 @@ export function PlannerPanel() {
                   disabled={scenarios.length === 0}
                   onChange={(e) => m.setAssumption('solarScenarioId', e.target.value)}
                 >
-                  {scenarios.length === 0 && <option value="">No daylight model available</option>}
+                  {scenarios.length === 0 && <option value="">No daylight times available</option>}
                   {scenarios.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.title}
@@ -464,20 +470,20 @@ export function PlannerPanel() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor={`${nameId}-eva`} className="text-[13px]">
-                  Limit EVA duration
-                  <span className="block text-xs text-fg-3">Earth hours from mission start</span>
+                  Limit time outside
+                  <span className="block text-xs text-fg-3">Off means sunset is the deadline</span>
                 </label>
                 <Switch
                   id={`${nameId}-eva`}
-                  label="Limit EVA duration"
+                  label="Limit time outside"
                   checked={a.maxEvaEnabled}
                   onChange={(on) => m.setAssumption('maxEvaEnabled', on)}
                 />
               </div>
               {a.maxEvaEnabled && (
-                <AssumptionRow label="Maximum EVA duration">
+                <AssumptionRow label="Longest time outside">
                   <NumberField
-                    label="Maximum EVA duration"
+                    label="Longest time outside"
                     hideLabel
                     value={a.maxEvaHours}
                     onCommit={(v) => m.setAssumption('maxEvaHours', v)}
@@ -487,7 +493,7 @@ export function PlannerPanel() {
                 </AssumptionRow>
               )}
               <Button size="sm" variant="ghost" className="-ml-2.5" onClick={m.restoreDefaultAssumptions}>
-                Restore default assumptions
+                Restore the starting values
               </Button>
             </div>
           </Collapsible>
@@ -497,7 +503,7 @@ export function PlannerPanel() {
 
       <footer className="planner-footer px-5 pt-3 pb-3.5">
         {issues.length > 0 && (
-          <StatusAlert live tone="bad" title="Mission cannot be calculated yet" className="mb-3">
+          <StatusAlert live tone="bad" title="Before you can calculate" className="mb-3">
             <ul className="space-y-1">
               {issues.map((i) => (
                 <li key={i.message}>{i.message}</li>

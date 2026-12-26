@@ -27,8 +27,8 @@ describe('format', () => {
 describe('validityIssue', () => {
   it('explains every non-valid state', () => {
     expect(validityIssue('valid')).toBeNull()
-    expect(validityIssue('outside-coverage')).toMatch(/outside terrain coverage/i)
-    expect(validityIssue('nodata')).toMatch(/no terrain data/i)
+    expect(validityIssue('outside-coverage')).toMatch(/outside the mapped area/i)
+    expect(validityIssue('nodata')).toMatch(/no ground data/i)
     expect(validityIssue('unavailable')).toMatch(/not loaded/i)
   })
 })

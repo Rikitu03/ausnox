@@ -60,7 +60,7 @@ From 1024 px, and on phones held sideways, the panel stands beside the map. Othe
 
 `MarsMap`, `LayerControls`, `MapLegend`, `MapTools`, `CoordinateBar`, `PlacementBanner`, `CoordinateEntryDialog`, `ImageryNotice`, `DaylightTimeline`, `SimDock`, `TransportControls`, `ElevationProfile`, `TerrainHistogram`, `FeasibilityHeadline`, `RouteComparison`, `MarginBreakdown`, `ViolationList`, `ResultOrigin`, `KindBadge`, `SourceBadge`, `ProvenanceDrawer`, `StatusAlert`, `EmptyState`, `Stat`, `NumberField`, `Segmented`, `Dialog`, `Sheet`.
 
-Design tokens live in `src/index.css` (`@theme`) and are mirrored in `src/theme/palette.ts` for the map, 3D and charts: a light ground, three text roles, dusk blue for selection and the outbound route (solid), ink for the return route (dashed), hematite for science, status colours and sky colours. See [UI_UX_SPEC.md](UI_UX_SPEC.md) section 9. Status and categories always pair colour with an icon, a word or a line style.
+Design tokens live in `src/index.css` (`@theme`) and are mirrored in `src/theme/palette.ts` for the map, 3D and charts, once for dark (the default) and once for light (`data-theme` on the root, set by `src/theme/themeStore.ts`): a quiet ground, three text roles, dusk blue for selection and the outbound route (solid), ink for the return route (dashed), hematite for science, status colours and sky colours. See [UI_UX_SPEC.md](UI_UX_SPEC.md) section 9. Status and categories always pair colour with an icon, a word or a line style.
 
 ## 4. State management
 

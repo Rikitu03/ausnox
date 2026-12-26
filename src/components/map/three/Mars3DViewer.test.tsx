@@ -63,7 +63,7 @@ describe('shared 2D/3D controls', () => {
     expect(useMissionStore.getState().config.habitat).toBe(before)
     const snap = useUiStore.getState().placementIssue?.snap
     expect(snap).not.toBeNull()
-    await user.click(within(dialog).getByRole('button', { name: /Use nearest usable cell/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Use nearest usable spot/ }))
     expect(useMissionStore.getState().config.habitat?.position).toEqual(snap)
   })
   it('contains renderer initialization errors and provides a 2D return action; resources are disposed on unmount', async () => {

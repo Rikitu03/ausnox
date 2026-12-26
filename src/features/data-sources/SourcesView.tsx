@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { Collapsible as RadixCollapsible } from 'radix-ui'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { PageSection, StatusAlert } from '@/components/layout/primitives'
+import { Details, PageSection, Points, StatusAlert } from '@/components/layout/primitives'
 import { KIND_META, KindBadge, STATUS_META, StatusPill, type BadgeKind } from '@/components/provenance/Provenance'
 import { Button } from '@/components/ui/button'
 import { dataMode, services, type ProvenanceRecord } from '@/services'
@@ -19,7 +19,7 @@ import { useDataStore } from '@/stores/dataStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { useUiStore } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
-import { GATES, LIMITATIONS, METHODS, NETWORK, SECTIONS, SEVERITY, SOFTWARE, X2B, type Limitation, type Severity } from './content'
+import { GATES, LIMITATIONS, METHODS, NETWORK, SECTIONS, SEVERITY, SOFTWARE, sourceName, X2B, type Limitation, type Severity } from './content'
 
 type Integration = ProvenanceRecord['integration']
 const STATUS_ORDER: Integration[] = ['integrated', 'unavailable', 'demo-stand-in', 'planned']
@@ -108,7 +108,7 @@ function OverviewColumn({
         {title}
       </h2>
       <p className="mt-1 text-[13px] text-fg-2">
-        {KIND_META[kind].label}, <span className="num">{records.length}</span> in use
+        <span className="num">{records.length}</span> in use
       </p>
       <p className="mt-3 text-sm leading-[21px] text-fg-2">{lead}</p>
       {records.length > 0 && (
@@ -118,10 +118,10 @@ function OverviewColumn({
               <button
                 type="button"
                 onClick={() => open(r.id)}
-                aria-label={`Inspect source: ${r.title}`}
+                aria-label={`Inspect source: ${sourceName(r)}`}
                 className="tap group -mx-2 flex w-[calc(100%+16px)] items-center justify-between gap-3 rounded-ctl px-2 py-1.5 text-left text-[13px] transition-colors duration-150 hover:bg-raised"
               >
-                <span className="min-w-0 truncate">{shortTitle(r.title)}</span>
+                <span className="min-w-0 truncate">{sourceName(r)}</span>
                 <FileSearch className="size-3.5 shrink-0 text-fg-3 group-hover:text-fg" aria-hidden />
               </button>
             </li>
@@ -131,9 +131,6 @@ function OverviewColumn({
     </div>
   )
 }
-
-/** Drops parenthetical asides so titles fit one line in compact lists; the drawer shows the full title. */
-const shortTitle = (t: string) => t.replace(/\s*\([^)]*\)\s*$/, '')
 
 /* ------------------------------------------------------------------ datasets */
 
@@ -145,14 +142,13 @@ function DatasetRow({ r }: { r: ProvenanceRecord }) {
   return (
     <li className="grid gap-x-8 gap-y-3 border-t border-line py-5 md:grid-cols-[minmax(0,1fr)_148px]">
       <div className="min-w-0">
-        <h3 className={cn('text-[15px] leading-[22px] font-semibold', dim && 'text-fg-2')}>{r.title}</h3>
-        {(r.mission || r.instrument) && <p className="text-[13px] leading-5 text-fg-2">{[r.mission, r.instrument].filter(Boolean).join(', ')}</p>}
-        <p className="mt-2 max-w-[68ch] text-sm leading-[21px] text-fg-2">{contributes}</p>
-        {r.resolution && (
-          <p className="mt-1.5 text-[13px] text-fg-3">
-            Resolution <span className="num ml-1 text-fg-2">{r.resolution.split(/[;(]/)[0]!.trim()}</span>
-          </p>
-        )}
+        <h3 className={cn('text-[15px] leading-[22px] font-semibold', dim && 'text-fg-2')}>{sourceName(r)}</h3>
+        <Details title="What it measures">
+          <p className="font-medium text-fg">{r.title}</p>
+          {(r.mission || r.instrument) && <p>{[r.mission, r.instrument].filter(Boolean).join(', ')}</p>}
+          <p>{contributes}</p>
+          {r.resolution && <p>Resolution: {r.resolution.split(/[;(]/)[0]!.trim()}</p>}
+        </Details>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:flex-col md:items-start">
         <StatusPill status={r.integration} className="text-[13px]" />
@@ -164,7 +160,7 @@ function DatasetRow({ r }: { r: ProvenanceRecord }) {
           type="button"
           onClick={() => open(r.id)}
           className="tap inline-flex items-center rounded-ctl text-[13px] font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
-          aria-label={`Inspect provenance: ${r.title}`}
+          aria-label={`Inspect provenance: ${sourceName(r)}`}
         >
           Inspect{r.limitations.length > 0 && `, ${r.limitations.length} ${r.limitations.length === 1 ? 'limit' : 'limits'}`}
         </button>
@@ -200,7 +196,10 @@ function LimitationItem({ l }: { l: Limitation }) {
       <Icon className={cn('mt-0.5 size-4 shrink-0', tone)} aria-hidden />
       <div className="min-w-0">
         <p className="text-sm leading-5 font-semibold">{l.title}</p>
-        <p className="mt-1 text-[13px] leading-5 text-fg-2">{l.detail}</p>
+        <p className="mt-0.5 text-[13px] leading-5 text-fg-2">{l.short}</p>
+        <Details title="Full detail">
+          <p>{l.detail}</p>
+        </Details>
       </div>
     </li>
   )
@@ -216,7 +215,6 @@ export function SourcesView() {
   const terrainError = useDataStore((s) => s.terrainError)
   const manifest = useDataStore((s) => s.manifest)
   const verification = manifest?.verification
-  const x2b = verification?.crossValidation?.checks.find((c) => /x2b/i.test(c.id) && c.status !== 'PASS')
   const setView = useUiStore((s) => s.setView)
   const section = useUiStore((s) => s.sourcesSection)
   const clearSection = useUiStore((s) => s.clearSourcesSection)
@@ -234,10 +232,11 @@ export function SourcesView() {
 
   // Limitations: X2b is always critical in real mode, and shown before anything else.
   const limitations: Limitation[] = [
-    ...(dataMode === 'real' ? [{ severity: 'critical' as const, title: X2B.title, detail: X2B.detail }] : []),
+    ...(dataMode === 'real' ? [{ severity: 'critical' as const, ...X2B }] : []),
     {
       severity: 'critical',
       title: 'Not for navigation or safety decisions',
+      short: 'Ausnox is a learning tool. “Feasible” does not mean safe.',
       detail: 'Ausnox is an educational planning simulation. It is not flight-qualified. “Feasible” always means feasible under the selected assumptions.',
     },
     ...LIMITATIONS[dataMode],
@@ -318,24 +317,23 @@ export function SourcesView() {
         <section id="overview" aria-labelledby="overview-title" className="scroll-mt-14 space-y-8 pb-10">
           <header className="max-w-[72ch]">
             <h1 id="overview-title" tabIndex={-1} className="text-[32px] leading-10 font-semibold tracking-tight outline-none">
-              Data sources and methods
+              Where the data comes from
             </h1>
             <p className="mt-3 text-[16px] leading-6 text-fg-2">
               {dataMode === 'real'
-                ? 'Ausnox plans on real Mars terrain: NASA and USGS orbital observations of Jezero crater. Routes and daylight are calculated from that data; the mission itself is hypothetical.'
-                : 'This build runs on demonstration data. The pages below describe the real sources and models, and what stands in for them today.'}
+                ? 'Real ground, worked-out routes, a made-up mission.'
+                : 'This version uses invented data. These are the real sources it stands in for.'}
             </p>
-            <p className="mt-2 text-sm text-fg-2">NASA Space Apps 2026 project, not endorsed by NASA</p>
+            <p className="mt-2 text-sm text-fg-2">Made for NASA Space Apps 2026. Not endorsed by NASA.</p>
           </header>
 
           {dataMode === 'mock' ? (
             <StatusAlert tone="info" title="Running on demonstration data">
-              No NASA or USGS dataset is loaded in this build. The map shows a synthetic surface, routes are demonstration arcs and daylight times are
-              fixed examples. Everything served this way is labelled Illustrative
+              The ground, routes and daylight are examples, and are labelled Illustrative.
             </StatusAlert>
           ) : terrainError ? (
-            <StatusAlert tone="bad" title="Real terrain could not be loaded">
-              {terrainError.detail}. Nothing is estimated in its place, so placement, routing and feasibility are unavailable
+            <StatusAlert tone="bad" title="Ground data did not load">
+              {terrainError.detail}. You cannot plan a walk until it does.
             </StatusAlert>
           ) : null}
 
@@ -344,35 +342,35 @@ export function SourcesView() {
             <ShieldAlert className="size-5 shrink-0 text-bad" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">
-                {grouped[0]!.items.length} critical {grouped[0]!.items.length === 1 ? 'finding' : 'findings'} to know before reading results
+                {grouped[0]!.items.length} {grouped[0]!.items.length === 1 ? 'thing' : 'things'} to know first
               </p>
-              <p className="mt-1 text-[13px] leading-5 text-fg-2">
-                {dataMode === 'real'
-                  ? `${x2b ? `${x2b.id.split('-')[0]}: ` : ''}overlay registration is uncertain by about ±3 m and is unresolved. Ausnox is not for navigation or safety decisions.`
-                  : 'Everything is demonstration data. Ausnox is not for navigation or safety decisions.'}
-              </p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[13px] leading-5 text-fg-2">
+                {grouped[0]!.items.map((l) => (
+                  <li key={l.title}>{l.title}</li>
+                ))}
+              </ul>
             </div>
             <Button variant="secondary" size="sm" onClick={() => jump('limitations')} className="self-start sm:self-auto">
-              See limitations
+              See all limits
             </Button>
           </div>
           <div className="grid gap-x-10 gap-y-8 pt-2 md:grid-cols-3">
             <OverviewColumn
               kind="observed"
-              title="Real observations"
-              lead="What NASA and USGS instruments measured: elevation, imagery and where the rover has been."
+              title="Measured"
+              lead="By NASA and USGS, from orbit and from the rover."
               records={byKind('observed')}
             />
             <OverviewColumn
               kind="derived"
-              title="Calculated models"
-              lead="Computed from those observations or from published equations: slope, routes, sunrise and sunset."
+              title="Calculated"
+              lead="Worked out from the measurements."
               records={byKind('derived')}
             />
             <OverviewColumn
               kind="simulated"
-              title="Simulated assumptions"
-              lead="Choices that make a mission plannable: walking speed, stop durations, EVA limits and reserves."
+              title="Made up"
+              lead="Example values you can change."
               records={byKind('simulated')}
             />
           </div>
@@ -381,20 +379,15 @@ export function SourcesView() {
         {/* ---------------------------------------------------------- datasets */}
         <PageSection
           id="datasets"
-          title="Scientific datasets"
-          intro={
-            <>
-              Each source has two separate labels. The <span className="text-fg">badge</span> says what kind of science it is; the{' '}
-              <span className="text-fg">dot</span> says whether this build uses it. Inspect a source for method, coverage, limits and credit.
-            </>
-          }
+          title="The data"
+          intro="Every source, with two labels. The badge says what it is. The dot says if it is used."
         >
           <div className="space-y-7">
 
           {/* Key: classification vs integration status, side by side so the difference is obvious. */}
           <dl className="grid gap-x-10 gap-y-6 text-[13px] leading-5 md:grid-cols-2">
             <div>
-              <dt className="text-sm font-semibold">Scientific classification: what it is</dt>
+              <dt className="text-sm font-semibold">The badge: what it is</dt>
               <dd className="mt-2.5 space-y-2">
                 {(['observed', 'derived', 'simulated'] as BadgeKind[]).map((k) => (
                   <p key={k} className="grid grid-cols-[96px_1fr] items-start gap-3">
@@ -405,7 +398,7 @@ export function SourcesView() {
               </dd>
             </div>
             <div>
-              <dt className="text-sm font-semibold">Integration status: is it used here</dt>
+              <dt className="text-sm font-semibold">The dot: is it used here</dt>
               <dd className="mt-2.5 space-y-2">
                 {STATUS_ORDER.filter((s) => dataMode === 'mock' || s !== 'demo-stand-in').map((s) => (
                   <p key={s} className="grid grid-cols-[96px_1fr] items-start gap-3">
@@ -475,8 +468,8 @@ export function SourcesView() {
         {/* ---------------------------------------------------------- methodology */}
         <PageSection
           id="methodology"
-          title="Methodology"
-          intro="How a plan is built, in the order Ausnox runs it. Open any step for the formula and how it was validated."
+          title="How it works"
+          intro="Six steps, in the order Ausnox runs them."
         >
           <div className="space-y-7">
           <ol>
@@ -490,7 +483,7 @@ export function SourcesView() {
                 <p className="col-start-2 mt-1 max-w-[68ch] text-sm leading-[21px] text-fg-2">{m.summary}</p>
                 <RadixCollapsible.Root className="col-start-2 mt-1">
                   <RadixCollapsible.Trigger className="tap group flex items-center gap-1 rounded-ctl py-2 text-left text-[13px] text-fg-2 transition-colors duration-150 hover:text-fg">
-                    <span>Formula and validation</span>
+                    <span>Show the formula</span>
                     <ChevronDown className="size-4 transition-transform duration-150 group-data-[state=open]:rotate-180" aria-hidden />
                   </RadixCollapsible.Trigger>
                   <RadixCollapsible.Content className="max-w-[72ch] space-y-3 pt-1 pb-4 text-[13px] leading-5">
@@ -510,8 +503,8 @@ export function SourcesView() {
         {/* ---------------------------------------------------------- limitations */}
         <PageSection
           id="limitations"
-          title="Scientific limitations"
-          intro="Known limits of the data and models, stated rather than hidden in the numbers. Most important first."
+          title="What it cannot tell you"
+          intro="Most important first."
         >
           <div className="space-y-7">
           <div className="space-y-9">
@@ -533,30 +526,26 @@ export function SourcesView() {
               ),
             )}
           </div>
-          <ul className="grid gap-x-8 gap-y-5 border-t border-line pt-6 text-[13px] sm:grid-cols-3">
-            {[
-              ['Nothing is live', 'The habitat is fictional. No astronaut, vehicle or shelter is tracked, and there is no telemetry.'],
-              ['Feasible is not safe', 'Feasible always means feasible under the selected assumptions. No route is certified safe.'],
-              ['No guessed values', 'Missing data shows as unknown or indeterminate. Gaps are never filled with estimates.'],
-            ].map(([t, d]) => (
-              <li key={t}>
-                <p className="text-sm font-semibold">{t}</p>
-                <p className="mt-1 leading-5 text-fg-2">{d}</p>
-              </li>
-            ))}
-          </ul>
+          <Points
+            className="grid gap-x-8 gap-y-4 space-y-0 border-t border-line pt-6 sm:grid-cols-3"
+            items={[
+              { lead: 'Nothing is live', text: 'No person or vehicle is tracked.' },
+              { lead: 'No route is certified', text: '“Feasible” only means it fits your limits.' },
+              { lead: 'No guessing', text: 'Missing data shows as unknown.' },
+            ]}
+          />
           </div>
         </PageSection>
 
         {/* ---------------------------------------------------------- references */}
         <PageSection
           id="references"
-          title="Technical references and credits"
-          intro="Citations, validation evidence and runtime dependencies, for anyone checking the work."
+          title="Credits and evidence"
+          intro="For anyone who wants to check the work."
         >
           <div className="space-y-7">
           <div className="-mt-3.5 lg:-mt-2.5">
-            <Disclosure summary="Citations and attribution" hint={`${records.length} sources, with coverage and resolution`}>
+            <Disclosure summary="Data credits" hint={`All ${records.length} sources`}>
               <ul className="divide-y divide-line">
                 {records.map((r) => (
                   <li key={r.id} className="grid gap-1 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:gap-6">
@@ -592,7 +581,7 @@ export function SourcesView() {
             </Disclosure>
 
             {dataMode === 'real' && (
-              <Disclosure summary="Validation evidence" hint="Load-time checks on this terrain, and the engine’s validation gates">
+              <Disclosure summary="Checks that passed" hint="On the ground data and on the calculations">
                 <div className="space-y-5 text-[13px]">
                   <div>
                     <p className="text-xs text-fg-3">This session</p>
@@ -621,7 +610,7 @@ export function SourcesView() {
             )}
 
             {dataMode === 'real' && (
-              <Disclosure summary="Network dependencies" hint="What this build contacts at runtime. No account, key or backend">
+              <Disclosure summary="What this app connects to" hint="No account needed">
                 <ul className="space-y-3 text-[13px]">
                   {NETWORK.map((s) => (
                     <li key={s.name}>
@@ -633,9 +622,9 @@ export function SourcesView() {
               </Disclosure>
             )}
 
-            <Disclosure summary="Software and project credits">
+            <Disclosure summary="Software credits">
               <p className="max-w-[78ch] text-[13px] leading-5 text-fg-2">
-                {SOFTWARE} NASA Space Apps 2026 project; not endorsed by NASA. Dataset credits are listed under Citations and attribution.
+                {SOFTWARE} NASA Space Apps 2026 project; not endorsed by NASA. Dataset credits are listed under Data credits.
               </p>
             </Disclosure>
           </div>
@@ -653,7 +642,7 @@ export function SourcesView() {
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {demo.scenarios.map((s) => (
                   <li key={s.id}>
-                    <label className="tap flex h-full cursor-pointer gap-3 rounded-card bg-surface p-4 transition-colors duration-150 hover:bg-white has-checked:shadow-[inset_0_0_0_1.5px_var(--color-accent)] has-focus-visible:outline-2 has-focus-visible:outline-accent">
+                    <label className="tap flex h-full cursor-pointer gap-3 rounded-card bg-surface p-4 transition-colors duration-150 hover:bg-raised has-checked:shadow-[inset_0_0_0_1.5px_var(--color-accent)] has-focus-visible:outline-2 has-focus-visible:outline-accent">
                       <input type="radio" name="demo-scenario" className="mt-1 accent-(--color-accent)" checked={scenario === s.id} onChange={() => void applyScenario(s.id)} />
                       <span>
                         <span className="block text-[13px] font-medium">{s.title}</span>

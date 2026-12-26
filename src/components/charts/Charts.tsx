@@ -1,16 +1,23 @@
 import { useMemo } from 'react'
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { RoundTripRoute, TerrainRaster } from '@/services'
-import { PALETTE } from '@/theme/palette'
+import { usePalette } from '@/theme/themeStore'
 import { formatDistance } from '@/utils/format'
 
-const AXIS = { fontSize: 12, fill: PALETTE.ink3 }
-const GRID = PALETTE.line
-const tooltipStyle = {
-  contentStyle: { background: PALETTE.panel, border: 0, borderRadius: 10, boxShadow: 'var(--shadow-float)', fontSize: 12, padding: '6px 10px' },
-  labelStyle: { color: PALETTE.ink2, marginBottom: 2 },
-  itemStyle: { color: PALETTE.ink, padding: 0 },
-  cursor: { stroke: PALETTE.edge },
+/** Recharts takes colours as props, so the shared look is built from the current theme. */
+function useChartLook() {
+  const colors = usePalette()
+  return {
+    colors,
+    AXIS: { fontSize: 12, fill: colors.ink3 },
+    GRID: colors.line,
+    tooltipStyle: {
+      contentStyle: { background: colors.well, border: 0, borderRadius: 10, boxShadow: 'var(--shadow-float)', fontSize: 12, padding: '6px 10px' },
+      labelStyle: { color: colors.ink2, marginBottom: 2 },
+      itemStyle: { color: colors.ink, padding: 0 },
+      cursor: { stroke: colors.edge },
+    },
+  }
 }
 
 /**
@@ -18,6 +25,7 @@ const tooltipStyle = {
  * with slope as a thin line against the configured limit.
  */
 export function ElevationProfile({ route, maxSlopeDeg, height = 260 }: { route: RoundTripRoute; maxSlopeDeg: number; height?: number }) {
+  const { colors, AXIS, GRID, tooltipStyle } = useChartLook()
   const { data, turnM } = useMemo(() => {
     const thin = <T,>(arr: T[], n: number) => {
       const stride = Math.max(1, Math.ceil(arr.length / n))
@@ -60,21 +68,21 @@ export function ElevationProfile({ route, maxSlopeDeg, height = 260 }: { route: 
               labelFormatter={(v) => `${formatDistance(Number(v))} from habitat`}
               formatter={(value, name) => [
                 name === 'slope' ? `${Number(value).toFixed(1)}°` : `${Number(value).toFixed(1)} m`,
-                name === 'out' ? 'Outbound elevation' : name === 'back' ? 'Return elevation' : 'Slope',
+                name === 'out' ? 'Height, walk out' : name === 'back' ? 'Height, walk back' : 'Slope',
               ]}
             />
-            <ReferenceLine yAxisId="s" y={maxSlopeDeg} stroke={PALETTE.bad} strokeDasharray="4 4" label={{ value: `Slope limit ${maxSlopeDeg}°`, position: 'insideTopRight', fill: PALETTE.bad, fontSize: 12 }} />
-            <ReferenceLine yAxisId="z" x={turnM} stroke={PALETTE.edge} label={{ value: 'Destination', position: 'insideTopLeft', fill: PALETTE.ink2, fontSize: 12 }} />
-            <Line yAxisId="s" dataKey="slope" stroke={PALETTE.edge} strokeWidth={1} dot={false} isAnimationActive={false} />
-            <Area yAxisId="z" dataKey="out" stroke={PALETTE.dusk} strokeWidth={2} fill={PALETTE.dusk} fillOpacity={0.1} dot={false} isAnimationActive={false} connectNulls={false} />
-            <Area yAxisId="z" dataKey="back" stroke={PALETTE.ink} strokeWidth={2} strokeDasharray="6 5" fill={PALETTE.ink} fillOpacity={0.06} dot={false} isAnimationActive={false} connectNulls={false} />
+            <ReferenceLine yAxisId="s" y={maxSlopeDeg} stroke={colors.bad} strokeDasharray="4 4" label={{ value: `Slope limit ${maxSlopeDeg}°`, position: 'insideTopRight', fill: colors.bad, fontSize: 12 }} />
+            <ReferenceLine yAxisId="z" x={turnM} stroke={colors.edge} label={{ value: 'Destination', position: 'insideTopLeft', fill: colors.ink2, fontSize: 12 }} />
+            <Line yAxisId="s" dataKey="slope" stroke={colors.edge} strokeWidth={1} dot={false} isAnimationActive={false} />
+            <Area yAxisId="z" dataKey="out" stroke={colors.dusk} strokeWidth={2} fill={colors.dusk} fillOpacity={0.1} dot={false} isAnimationActive={false} connectNulls={false} />
+            <Area yAxisId="z" dataKey="back" stroke={colors.ink} strokeWidth={2} strokeDasharray="6 5" fill={colors.ink} fillOpacity={0.06} dot={false} isAnimationActive={false} connectNulls={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
       <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-2">
         <span className="w-full text-fg-3">Distance walked from the habitat, km</span>
-        <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-out" aria-hidden />Outbound elevation</span>
-        <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-ret" aria-hidden />Return elevation</span>
+        <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-out" aria-hidden />Walk out</span>
+        <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-ret" aria-hidden />Walk back</span>
         <span className="flex items-center gap-1.5"><span className="w-4 border-t border-fg-3" aria-hidden />Slope, right axis</span>
         <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-bad" aria-hidden />Slope limit</span>
       </figcaption>
@@ -95,6 +103,7 @@ function histogram(values: Float32Array, validity: Uint8Array, min: number, step
 
 /** Share of valid terrain cells per slope or elevation band. */
 export function TerrainHistogram({ raster, kind, limitDeg }: { raster: TerrainRaster; kind: 'slope' | 'elevation'; limitDeg?: number }) {
+  const { colors, AXIS, GRID, tooltipStyle } = useChartLook()
   const data = useMemo(() => {
     if (kind === 'slope') return histogram(raster.slopeDeg, raster.validity, 0, 2, 10).map((b) => ({ ...b, label: `${b.from}–${b.from + 2}°` }))
     let min = Infinity
@@ -121,10 +130,10 @@ export function TerrainHistogram({ raster, kind, limitDeg }: { raster: TerrainRa
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey="from" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval={kind === 'slope' ? 1 : 'preserveStartEnd'} unit={kind === 'slope' ? '°' : ''} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} width={36} unit="%" tickCount={4} />
-          <Tooltip {...tooltipStyle} cursor={{ fill: PALETTE.well }} labelFormatter={(_, p) => p[0]?.payload?.label ?? ''} formatter={(v) => [`${Number(v).toFixed(1)}% of cells`, '']} separator="" />
-          <Bar dataKey="share" fill={PALETTE.dusk} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+          <Tooltip {...tooltipStyle} cursor={{ fill: colors.well }} labelFormatter={(_, p) => p[0]?.payload?.label ?? ''} formatter={(v) => [`${Number(v).toFixed(1)}% of cells`, '']} separator="" />
+          <Bar dataKey="share" fill={colors.dusk} radius={[2, 2, 0, 0]} isAnimationActive={false} />
           {kind === 'slope' && limitDeg !== undefined && limitDeg <= 20 && (
-            <ReferenceLine x={Math.floor(limitDeg / 2) * 2} stroke={PALETTE.bad} strokeDasharray="4 4" label={{ value: 'Limit', position: 'insideTopRight', fill: PALETTE.bad, fontSize: 12 }} />
+            <ReferenceLine x={Math.floor(limitDeg / 2) * 2} stroke={colors.bad} strokeDasharray="4 4" label={{ value: 'Limit', position: 'insideTopRight', fill: colors.bad, fontSize: 12 }} />
           )}
         </BarChart>
       </ResponsiveContainer>

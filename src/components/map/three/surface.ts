@@ -3,5 +3,5 @@
  * WebGL bundle into the first load.
  */
 export type SurfaceStyle = 'relief' | 'elevation' | 'slope'
-export const SURFACE_LABELS: Record<SurfaceStyle, string> = { relief: 'Relief', elevation: 'Elevation', slope: 'Slope hazard' }
+export const SURFACE_LABELS: Record<SurfaceStyle, string> = { relief: 'Relief', elevation: 'Height', slope: 'Slope' }
 export const activeSurface = (overlays: Record<string, boolean>): SurfaceStyle => overlays.slope ? 'slope' : overlays.elevation ? 'elevation' : 'relief'

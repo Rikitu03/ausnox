@@ -26,14 +26,14 @@ beforeEach(() => {
 describe('Data sources page', () => {
   it('leads with an overview, then datasets, methodology, limitations and references', async () => {
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Data sources and methods' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Where the data comes from' })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'On this page' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Datasets', 'Methodology', 'Limitations', 'References'])
-    for (const name of ['Scientific datasets', 'Methodology', 'Scientific limitations', 'Technical references and credits']) {
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Data', 'How it works', 'Limits', 'Credits'])
+    for (const name of ['The data', 'How it works', 'What it cannot tell you', 'Credits and evidence']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
     }
     // Critical findings are visible without expanding anything.
-    expect(screen.getByText(/critical findings? to know before reading results/)).toBeInTheDocument()
+    expect(screen.getByText(/things? to know first/)).toBeInTheDocument()
     // The 3D view is described as implemented, not unavailable.
     expect(screen.getByRole('heading', { name: /3D terrain view/ })).toBeInTheDocument()
     expect(screen.queryByText(/Not available in this build/)).toBeNull()
@@ -68,9 +68,9 @@ describe('Data sources page', () => {
   it('reveals method formulas only on request', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await screen.findByRole('heading', { level: 2, name: 'Methodology' })
+    await screen.findByRole('heading', { level: 2, name: 'How it works' })
     expect(screen.queryByText(/Horn \(1981\) gradients/)).toBeNull()
-    await user.click(screen.getAllByRole('button', { name: 'Formula and validation' })[0]!)
+    await user.click(screen.getAllByRole('button', { name: 'Show the formula' })[0]!)
     expect(screen.getByText(/Horn \(1981\) gradients/)).toBeInTheDocument()
   })
 })
@@ -80,15 +80,15 @@ describe('Header controls', () => {
     const user = userEvent.setup()
     useUiStore.setState({ view: 'control' })
     render(<App />)
-    await user.click(await screen.findByRole('button', { name: /^Simulated mission/ }))
-    const pop = await screen.findByRole('dialog', { name: 'About this simulated mission' })
-    for (const t of ['The mission is hypothetical', 'Assumptions are simulated', 'Feasible is not safe']) expect(within(pop).getByText(t)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /^What is real/ }))
+    const pop = await screen.findByRole('dialog', { name: 'What is real, and what is not' })
+    for (const t of ['The mission is made up', 'The limits are examples', '“Feasible” does not mean safe']) expect(within(pop).getByText(t)).toBeInTheDocument()
     expect(useUiStore.getState().helpOpen).toBe(false)
     await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'About this simulated mission' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'What is real, and what is not' })).toBeNull())
 
-    await user.click(screen.getByRole('button', { name: /^Simulated mission/ }))
-    await user.click(await screen.findByRole('button', { name: /How the science works/ }))
+    await user.click(screen.getByRole('button', { name: /^What is real/ }))
+    await user.click(await screen.findByRole('button', { name: /How it works/ }))
     expect(useUiStore.getState().view).toBe('sources')
   })
 
@@ -106,7 +106,7 @@ describe('Header controls', () => {
       'About Ausnox',
     ])
     await user.click(tabs[1]!)
-    expect(within(dialog).getByRole('heading', { name: 'Return margin' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: 'Time to spare' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull())
 

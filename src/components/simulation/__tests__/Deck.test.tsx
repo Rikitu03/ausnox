@@ -17,7 +17,7 @@ beforeEach(async () => {
 describe('Deck', () => {
   it('says the daylight window is unknown instead of drawing a sky', () => {
     show()
-    expect(screen.getAllByText('Daylight window unknown').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Daylight unknown').length).toBeGreaterThan(0)
     expect(document.querySelector('[data-sky]')).toBeNull()
     expect(screen.getByRole('button', { name: 'Start simulation' })).toBeDisabled()
   })

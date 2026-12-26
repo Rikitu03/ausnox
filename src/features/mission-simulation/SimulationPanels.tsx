@@ -1,6 +1,7 @@
 import { Timer } from 'lucide-react'
-import { EmptyState, FEASIBILITY, Section, Stat, StatusAlert } from '@/components/layout/primitives'
+import { Details, EmptyState, FEASIBILITY, Section, Stat, StatusAlert } from '@/components/layout/primitives'
 import { SourceBadge } from '@/components/provenance/Provenance'
+import { ViolationList } from '@/components/planner/MissionBlocks'
 import { TimelineKey } from '@/components/simulation/DaylightTimeline'
 import { SimulatedTag, SpeedControl, TransportControls } from '@/components/simulation/SimControls'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { useSimStore } from '@/stores/simStore'
 import { useUiStore } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
 import { formatDuration, formatLtst, formatMargin } from '@/utils/format'
+import { formatElapsed, plainVerdict } from '@/utils/plain'
 
 function NoPlan() {
   const setView = useUiStore((s) => s.setView)
@@ -20,7 +22,7 @@ function NoPlan() {
   return (
     <EmptyState
       icon={Timer}
-      title={status === 'calculating' || stale ? 'Mission is being recalculated' : 'Nothing to simulate yet'}
+      title={status === 'calculating' || stale ? 'Working out your new plan' : 'Nothing to simulate yet'}
       action={
         <Button
           size="sm"
@@ -29,14 +31,26 @@ function NoPlan() {
             setDockTab('control', 'first')
           }}
         >
-          Open mission planner
+          Open Setup
         </Button>
       }
     >
       {status === 'calculating' || stale
-        ? 'The clock is paused and rewound because inputs changed. It becomes available again when the new result is ready'
-        : 'The clock runs along a calculated round trip. Set a habitat and destination, then calculate the mission'}
+        ? 'You changed the plan, so the clock went back to the start.'
+        : 'Plan a walk first. Then watch it play out here.'}
     </EmptyState>
+  )
+}
+
+function AboutClock() {
+  const solar = useMissionStore((s) => s.solar)
+  return (
+    <Details title="About this clock">
+      <p>Simulated time only. It never reads a real Mars or Earth clock, and no telemetry is involved.</p>
+      <p>One Mars clock hour lasts {(MARS_HOUR_SECONDS / 60).toFixed(2)} Earth minutes. Times are local true solar time at the habitat.</p>
+      <p>Deterministic playback of the planned walk. Warnings are simulated thresholds, not suit alarms.</p>
+      {solar?.status === 'ok' && <p>{solar.day.solLabel.replaceAll(' · ', ', ')}</p>}
+    </Details>
   )
 }
 
@@ -62,17 +76,16 @@ export function SimulationControlPanel() {
       <div className="min-h-0 flex-1 overflow-y-auto pt-3">
         <Section>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[13px] text-fg-2">Simulated local true solar time</p>
+            <p className="text-[13px] text-fg-2">Mars time</p>
             <SimulatedTag />
           </div>
           <p className="num mt-0.5 text-[46px] leading-[52px] font-light tracking-[-0.035em]" aria-live="off">
             {formatLtst(snapshot.ltstHours, true)}
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-fg-2">
-            {day ? `${day.solLabel.replaceAll(' · ', ', ')}, sunrise ${formatLtst(day.sunriseLtstHours)}, sunset ${formatLtst(day.sunsetLtstHours)}` : 'Daylight window unknown'}
+            {day ? `Sunrise ${formatLtst(day.sunriseLtstHours)}, sunset ${formatLtst(day.sunsetLtstHours)}` : 'Daylight unknown'}
             <SourceBadge id="mars24-solar" />
           </p>
-          <p className="mt-1 text-[13px] text-fg-2">Deterministic playback of the planned walk</p>
         </Section>
 
         {!ready ? (
@@ -84,7 +97,7 @@ export function SimulationControlPanel() {
             <Section>
               <TransportControls />
               <label className="mt-4 block text-[13px] text-fg-2">
-                Scrub mission time
+                Move through the walk
                 <input
                   type="range"
                   min={0}
@@ -92,7 +105,7 @@ export function SimulationControlPanel() {
                   step={60}
                   value={Math.round(simS)}
                   onChange={(e) => seek(Number(e.target.value))}
-                  aria-valuetext={`T plus ${formatDuration(simS)}, ${formatLtst(snapshot.ltstHours)} local solar time`}
+                  aria-valuetext={`${formatLtst(snapshot.ltstHours)} Mars time, ${formatElapsed(simS)}`}
                   className="tap mt-1 block w-full accent-(--color-accent)"
                 />
               </label>
@@ -110,32 +123,33 @@ export function SimulationControlPanel() {
                 </div>
               )}
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
-                <Stat label="Mission elapsed" value={formatDuration(snapshot.simS)} />
-                <Stat label="Mission time remaining" value={formatDuration(snapshot.remainingWorkS)} />
+                <Stat label="Time so far" value={formatDuration(snapshot.simS)} />
+                <Stat label="Left of the walk" value={formatDuration(snapshot.remainingWorkS)} />
                 <Stat
-                  label={okAssessment.windowLimitedBy === 'max-eva' ? 'Until EVA limit' : 'Until sunset'}
+                  label={okAssessment.windowLimitedBy === 'max-eva' ? 'Until your time limit' : 'Until sunset'}
                   value={snapshot.daylightRemainingS! >= 0 ? formatDuration(snapshot.daylightRemainingS) : 'Passed'}
                 />
-                <Stat label="Return margin now" value={formatMargin(margin)} sub={`after ${formatDuration(okAssessment.reserveS)} reserve`} />
+                <Stat label="Time to spare" value={formatMargin(margin)} sub={`plus ${formatDuration(okAssessment.reserveS)} reserve`} />
               </dl>
             </Section>
 
             <Section>
               {margin !== null && margin < 0 ? (
-                <StatusAlert live tone="bad" title="Turnaround warning: return margin is gone">
-                  At this point the remaining walk and the reserve no longer fit before{' '}
-                  {okAssessment.windowLimitedBy === 'max-eva' ? 'the EVA limit' : 'sunset'}. This is a simulated threshold, not a suit alarm
+                <StatusAlert live tone="bad" title="No time to spare">
+                  The rest of the walk and your reserve do not fit before {okAssessment.windowLimitedBy === 'max-eva' ? 'your time limit' : 'sunset'}.
                 </StatusAlert>
               ) : margin !== null && margin < warnAt ? (
-                <StatusAlert live tone="warn" title="Turnaround warning: return margin is thin">
-                  {formatDuration(margin)} spare, below the {okAssessment.assumptionsUsed.warningMarginMin} min warning threshold. This is a
-                  simulated threshold, not a suit alarm
+                <StatusAlert live tone="warn" title="Cutting it close">
+                  Only {formatDuration(margin)} to spare. Your warning level is {okAssessment.assumptionsUsed.warningMarginMin} min.
                 </StatusAlert>
               ) : (
-                <StatusAlert tone="ok" title="Return margin holds on this plan">
-                  The walk is assumed to run exactly on plan, so the margin stays constant until the mission ends
+                <StatusAlert tone="ok" title="On schedule">
+                  The simulated walk always runs exactly to plan.
                 </StatusAlert>
               )}
+              <div className="mt-2">
+                <AboutClock />
+              </div>
             </Section>
           </>
         )}
@@ -169,8 +183,11 @@ export function SimulationEventsPanel() {
             {f && (
               <Section>
                 <p className="flex items-center gap-2 text-[13px]">
-                  <f.icon className={cn('size-4', f.color)} aria-hidden />
-                  {f.label}
+                  <f.icon className={cn('size-4 shrink-0', f.color)} aria-hidden />
+                  <span>
+                    <span className="block font-medium">{plainVerdict(okAssessment)}</span>
+                    <span className="block text-fg-2">{f.label}</span>
+                  </span>
                 </p>
                 <div className="mt-3">
                   <TimelineKey />
@@ -178,7 +195,7 @@ export function SimulationEventsPanel() {
               </Section>
             )}
             <Section>
-              <p className="mb-2 text-[13px] text-fg-2">Select an event to jump the clock to it</p>
+              <p className="mb-2 text-[13px] text-fg-2">Tap a moment to jump to it</p>
               <ol>
                 {okAssessment.events.map((e, i) => {
                   const passed = simS >= e.atS
@@ -193,7 +210,7 @@ export function SimulationEventsPanel() {
                         </span>
                         <span className="shrink-0 text-right">
                           <span className="num block">{formatLtst(start + e.atS / MARS_HOUR_SECONDS)}</span>
-                          <span className="num block text-xs whitespace-nowrap text-fg-2">T+{formatDuration(e.atS)}</span>
+                          <span className="num block text-xs whitespace-nowrap text-fg-2">{formatElapsed(e.atS)}</span>
                         </span>
                       </button>
                     </li>
@@ -202,23 +219,14 @@ export function SimulationEventsPanel() {
               </ol>
             </Section>
             {okAssessment.violations.length > 0 && (
-              <Section title="Constraints">
-                <div className="space-y-2">
-                  {okAssessment.violations.map((v) => (
-                    <StatusAlert key={v.code} tone={v.severity === 'violation' ? 'bad' : v.severity === 'warning' ? 'warn' : 'unknown'} title={v.title}>
-                      {v.detail}
-                    </StatusAlert>
-                  ))}
-                </div>
+              <Section title="Why">
+                <ViolationList assessment={okAssessment} />
               </Section>
             )}
           </>
         )}
         <Section>
-          <p className="text-xs text-fg-3">
-            Simulated time only. The clock never reads a real Mars or Earth clock, and no telemetry is involved. One Mars clock
-            hour lasts {(MARS_HOUR_SECONDS / 60).toFixed(2)} Earth minutes
-          </p>
+          <AboutClock />
         </Section>
       </div>
     </>

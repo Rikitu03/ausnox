@@ -22,7 +22,7 @@ for (const [width, height] of [[390, 844], [390, 664], [360, 640], [768, 1024], 
   test(`${width} by ${height}: everything needed to decide and calculate is on screen`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    const use = page.getByRole('button', { name: /^Use nearest usable cell,/ })
+    const use = page.getByRole('button', { name: /^Use nearest usable spot,/ })
     await expect(use).toBeVisible()
     await page.waitForTimeout(300)
     await fits(page)
@@ -54,10 +54,38 @@ for (const [width, height] of [[390, 844], [390, 664], [360, 640], [768, 1024], 
   })
 }
 
+for (const width of [320, 390, 1568]) {
+  test(`${width} wide: the theme slider is at the top right, and one press recolours page and map`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await page.goto('/')
+    await fits(page)
+    const slider = page.getByRole('switch', { name: 'Dark mode' })
+    const b = (await slider.boundingBox())!
+    expect(b.y + b.height).toBeLessThanOrEqual(60)
+    expect(width - (b.x + b.width)).toBeLessThanOrEqual(24)
+    expect(b.height).toBeGreaterThanOrEqual(44)
+    const nav = (await page.getByRole('navigation', { name: 'Views' }).boundingBox())!
+    expect(nav.x + nav.width).toBeLessThanOrEqual(b.x)
+    // A dark page unless light was chosen here before, on every load.
+    const look = () => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, document.querySelector('path.route-line')?.getAttribute('stroke')])
+    await page.getByRole('button', { name: /^Use nearest usable spot,/ }).click()
+    await expect(page.locator('path.route-line')).toHaveCount(2)
+    const dark = await look()
+    await slider.click()
+    await expect(slider).not.toBeChecked()
+    const light = await look()
+    expect(light[0]).not.toBe(dark[0])
+    expect(light[1]).not.toBe(dark[1])
+    await page.reload()
+    await expect(slider).not.toBeChecked()
+    expect((await look())[0]).toBe(light[0])
+  })
+}
+
 test('the sheet follows a drag, settles at a rest and still opens from the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).click()
+  await page.getByRole('button', { name: /^Use nearest usable spot,/ }).click()
   await expect(page.getByRole('status', { name: 'Mission verdict' })).toBeVisible()
   const sheet = page.locator('.sheet')
   const height = async () => Math.round((await sheet.boundingBox())!.height)
@@ -94,11 +122,11 @@ test('the sheet follows a drag, settles at a rest and still opens from the keybo
 /** Start late, so the walk ends after its deadline, and stay on Setup. */
 async function startLate(page: Page, hour: string) {
   await page.goto('/')
-  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).click()
+  await page.getByRole('button', { name: /^Use nearest usable spot,/ }).click()
   await expect(page.getByRole('status', { name: 'Mission verdict' })).toBeVisible()
   await page.getByRole('tab', { name: 'Setup' }).click()
-  await page.getByRole('button', { name: /^Walking speed, reserve/ }).click()
-  const start = page.getByRole('spinbutton', { name: /^Mission start/ })
+  await page.getByRole('button', { name: /^Speed, limits and start time/ }).click()
+  const start = page.getByRole('spinbutton', { name: /^Start time/ })
   await start.fill(hour)
   await start.press('Enter')
   await expect(page.locator('.strip-overrun')).toBeAttached()
@@ -145,7 +173,7 @@ for (const [width, height] of [[844, 390], [740, 360], [360, 640]] as const) {
 test('the panel never slides sideways to follow a control', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.goto('/')
-  await expect(page.getByRole('button', { name: /^Use nearest usable cell,/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Use nearest usable spot,/ })).toBeVisible()
   expect(await page.locator('#dock-pages').evaluate((el) => {
     el.scrollLeft = 40
     return el.scrollLeft
@@ -156,7 +184,7 @@ test('a swipe up that starts on the summary strip scrolls the page and leaves th
   const context = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
   const page = await context.newPage()
   await page.goto('/')
-  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).tap()
+  await page.getByRole('button', { name: /^Use nearest usable spot,/ }).tap()
   await expect(page.getByRole('status', { name: 'Mission verdict' })).toBeVisible()
   await page.getByRole('button', { name: 'Summary', exact: true }).tap()
   const strip = page.locator('.sky-strip-large .sky-field')
@@ -186,7 +214,7 @@ test('after Calculate the strip fills in order', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' })
   const page = await context.newPage()
   await page.goto('/')
-  await page.getByRole('button', { name: /^Use nearest usable cell,/ }).click()
+  await page.getByRole('button', { name: /^Use nearest usable spot,/ }).click()
   await page.locator('.sky-block').first().waitFor({ state: 'attached' })
   const delays = await page.evaluate(() =>
     document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'strip-fill').map((a) => a.effect!.getTiming().delay!),

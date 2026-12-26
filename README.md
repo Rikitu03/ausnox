@@ -74,11 +74,13 @@ Repository layout: `src/` React app (services/contracts, real and mock adapters,
 
 `VITE_DATA_MODE` selects the adapters: real (default, including production builds) or mock (only when set explicitly). The production bundle contains no mock code.
 
-![Plan view: slope overlay on shaded relief from the HiRISE DTM, A* outbound and independent return route, return margin from the scientific engine, and the Mars day under the map](docs/screenshots/mars-sky/plan.jpg)
+![Plan view: slope overlay on shaded relief from the HiRISE DTM, A* outbound and independent return route, time to spare from the scientific engine, and the Mars day under the map](docs/screenshots/mars-sky/plan.jpg)
 
-| Summary | 3D terrain | Phone |
-| --- | --- | --- |
-| ![Mission summary led by the return margin and the daylight strip](docs/screenshots/mars-sky/summary.jpg) | ![The same mission on the 3D terrain](docs/screenshots/mars-sky/terrain-3d.jpg) | ![Plan view on a phone](docs/screenshots/mars-sky/phone.jpg) |
+The interface opens dark. The switch at the top right turns it light.
+
+| Light | Summary | 3D terrain | Phone |
+| --- | --- | --- | --- |
+| ![The same plan in the light theme](docs/screenshots/mars-sky/plan-light.jpg) | ![Mission summary led by the time to spare and the daylight strip](docs/screenshots/mars-sky/summary.jpg) | ![The same mission on the 3D terrain](docs/screenshots/mars-sky/terrain-3d.jpg) | ![Plan view on a phone](docs/screenshots/mars-sky/phone.jpg) |
 
 These were captured where NASA Mars Trek could not be reached, so the map shows the shaded relief fallback. `docs/screenshots/mission-control-real.jpg` shows the live HiRISE imagery in the previous interface. The interface is described in [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md), section 9.
 

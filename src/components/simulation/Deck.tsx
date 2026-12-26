@@ -1,7 +1,8 @@
 import { useSimulationSnapshot } from '@/hooks/useSimulation'
 import { useSimStore } from '@/stores/simStore'
 import { cn } from '@/utils/cn'
-import { formatDuration, formatLtst } from '@/utils/format'
+import { formatLtst } from '@/utils/format'
+import { formatElapsed } from '@/utils/plain'
 import { DaylightTimeline } from './DaylightTimeline'
 import { PlayButton, SimulatedTag } from './SimControls'
 
@@ -15,13 +16,13 @@ export function Deck({ className }: { className?: string }) {
         <PlayButton size="round" />
         <div className="min-w-0">
           <div className="flex items-center gap-2.5 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
-            <span className="text-[22px] leading-6 font-light tracking-[-0.03em] lg:text-[30px] lg:leading-8" aria-label={`Simulated local true solar time ${formatLtst(snapshot.ltstHours)}`}>
+            <span className="text-[22px] leading-6 font-light tracking-[-0.03em] lg:text-[30px] lg:leading-8" aria-label={`Simulated Mars time ${formatLtst(snapshot.ltstHours)}`}>
               {formatLtst(snapshot.ltstHours)}
             </span>
             <SimulatedTag />
           </div>
           <p className="mt-0.5 text-xs text-fg-2 max-sm:hidden">
-            {endS <= 0 ? 'Local solar time, no plan yet' : `Local solar time, T+${formatDuration(snapshot.simS)}`}
+            {endS <= 0 ? 'Mars time, no plan yet' : `Mars time, ${formatElapsed(snapshot.simS)}`}
           </p>
         </div>
       </div>

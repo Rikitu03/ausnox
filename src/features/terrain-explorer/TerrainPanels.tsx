@@ -10,11 +10,12 @@ import { useDataStore } from '@/stores/dataStore'
 import { useMissionStore } from '@/stores/missionStore'
 import { useUiStore } from '@/stores/uiStore'
 import { formatDegrees, formatGeo, formatGrid, formatMetres } from '@/utils/format'
+import { slopeWord } from '@/utils/plain'
 import { validityIssue } from '@/utils/validation'
 
 function targetPurpose(title: string, description: string) {
-  if (title.includes('Three Forks')) return 'Perseverance’s sample depot near the base of the Jezero delta.'
-  if (title.includes('Skinner Ridge')) return 'Delta-front rock abraded and cored by Perseverance.'
+  if (title.includes('Three Forks')) return 'Where the Perseverance rover left its rock samples.'
+  if (title.includes('Skinner Ridge')) return 'Where the rover drilled into an ancient river delta.'
   return description.split(/(?<=[.!?])\s/)[0]
 }
 
@@ -24,7 +25,10 @@ function TargetDetails({ target }: { target: ScienceWaypoint }) {
   const inspect = useUiStore((s) => s.inspect)
   const attemptPlace = useUiStore((s) => s.attemptPlace)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => ref.current?.scrollIntoView?.({ block: 'nearest' }), [])
+  // Braces matter: newer browsers return a promise here, and React would call it as the clean-up.
+  useEffect(() => {
+    void ref.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
   return (
     <div ref={ref} role="group" aria-label="Selected target details" className="anim-rise pb-3 pl-[30px]">
       <KindBadge kind={target.labelQuality === 'illustrative' ? 'illustrative' : 'observed'} className="mb-2.5" />
@@ -67,7 +71,7 @@ function TargetDetails({ target }: { target: ScienceWaypoint }) {
           Add stop
         </Button>
       </div>
-      <Details title="Scientific details">
+      <Details title="More about this place">
         <p className="mt-1 text-[13px] text-fg-2">{target.description}</p>
         <p className="num mt-1 text-xs text-fg-3">
           {target.geo
@@ -124,14 +128,14 @@ export function LayersPanel() {
           <h3 className="sr-only">Map layers</h3>
           <LayerControls />
         </Section>
-        <Section title="Science targets" aside={<SourceBadge id="science-waypoints" />}>
+        <Section title="Places to visit" aside={<SourceBadge id="science-waypoints" />}>
           {waypointsError ? (
-            <StatusAlert tone="bad" title="Waypoints unavailable">
+            <StatusAlert tone="bad" title="The list did not load">
               {waypointsError.detail}
             </StatusAlert>
           ) : waypoints.length === 0 ? (
-            <EmptyState icon={MapPinOff} title="No science waypoints listed">
-              You can still place a destination anywhere with measured terrain
+            <EmptyState icon={MapPinOff} title="No places listed">
+              You can still place a destination on the map.
             </EmptyState>
           ) : (
             <ul className="border-b border-line">
@@ -144,10 +148,10 @@ export function LayersPanel() {
                       <span className="min-w-0">
                         <span className="block leading-5 font-medium">{w.title}</span>
                         <span className="mt-0.5 block text-[13px] text-fg-2">
-                          {w.labelQuality === 'illustrative' ? 'Illustrative target' : 'Cited rover location'}, {w.suggestedDurationMin} min activity
+                          {w.labelQuality === 'illustrative' ? 'Example place' : 'Real rover stop'}, {w.suggestedDurationMin} min visit
                         </span>
                         <span className="mt-0.5 block text-[13px] leading-5 text-fg-2">{targetPurpose(w.title, w.description)}</span>
-                        <span className="mt-1 block text-[13px] text-accent">{open ? 'Selected' : 'View target'}</span>
+                        <span className="mt-1 block text-[13px] text-accent">{open ? 'Selected' : 'View place'}</span>
                       </span>
                     </button>
                     {open && <TargetDetails target={w} />}
@@ -156,11 +160,6 @@ export function LayersPanel() {
               })}
             </ul>
           )}
-        </Section>
-        <Section>
-          <p className="text-xs leading-5 text-fg-2">
-            Observed locations and derived terrain are distinct from simulated mission activity.
-          </p>
         </Section>
       </div>
     </>
@@ -182,10 +181,10 @@ export function TerrainInspectorPanel() {
 
   return (
     <>
-      <h2 className="sr-only">{manifest ? 'Jezero Crater surface analysis' : 'No terrain loaded'}</h2>
+      <h2 className="sr-only">{manifest ? 'The ground at Jezero Crater' : 'No ground data loaded'}</h2>
       <div className="min-h-0 flex-1 overflow-y-auto pt-3">
         <Section
-          title="Selected cell"
+          title="Selected spot"
           aside={
             inspected && (
               <Button size="sm" variant="ghost" className="-my-1.5" onClick={() => inspect(null)}>
@@ -195,12 +194,11 @@ export function TerrainInspectorPanel() {
           }
         >
           {!inspected ? (
-            <EmptyState icon={Crosshair} title="No cell selected">
-              Select any spot on the map to read its elevation, slope and source
+            <EmptyState icon={Crosshair} title="No spot selected">
+              Tap the map to see how steep a spot is.
             </EmptyState>
           ) : (
             <div aria-live="polite">
-              <p className="mb-3 text-xs text-fg-2">{inspected.cell ? `Jezero terrain, cell ${inspected.cell.col}, ${inspected.cell.row}` : 'Outside the terrain grid'}</p>
               {issue ? (
                 <div className="mt-3 space-y-2 rounded-card bg-notice p-3.5">
                   <div className="flex items-start gap-2">
@@ -209,7 +207,7 @@ export function TerrainInspectorPanel() {
                   </div>
                   {inspected.validity === 'slope-unknown' && (
                     <p className="text-xs text-fg-2">
-                      Measured elevation: {formatMetres(inspected.elevationM, 1)}. Slope needs all eight neighbours
+                      Height {formatMetres(inspected.elevationM, 1)}. The edge of the map has no slope data.
                     </p>
                   )}
                 </div>
@@ -217,9 +215,9 @@ export function TerrainInspectorPanel() {
                 <dl className="mt-4 grid grid-cols-2 gap-4">
                   <div>
                     <Stat
-                      label="Elevation"
+                      label="Height"
                       value={formatMetres(inspected.elevationM, 1)}
-                      sub={real ? 'above the Mars areoid' : 'above an arbitrary zero'}
+                      sub={real ? 'from Mars zero level' : 'from an example zero'}
                     />
                     <SourceBadge id={manifest?.elevationProvenanceId ?? 'usgs-hirise-dtm'} className="mt-2" />
                   </div>
@@ -229,22 +227,23 @@ export function TerrainInspectorPanel() {
                       value={formatDegrees(inspected.slopeDeg)}
                       sub={
                         inspected.slopeDeg! > maxSlope
-                          ? `over the ${maxSlope}° limit, blocked`
-                          : `within the ${maxSlope}° limit`
+                          ? `${slopeWord(inspected.slopeDeg!)}, over your ${maxSlope}° limit`
+                          : `${slopeWord(inspected.slopeDeg!)}, within your ${maxSlope}° limit`
                       }
                     />
                     <SourceBadge id={manifest?.slopeProvenanceId ?? 'dem-slope'} className="mt-2" />
                   </div>
                 </dl>
               )}
-              <Details title="Cell coordinates and reference">
+              <Details title="Exact position">
                                 <p className="num text-xs text-fg-2">
                   x {formatGrid(inspected.grid.x)}, y {formatGrid(inspected.grid.y)}
                   {inspected.cell && `, cell ${inspected.cell.col}, ${inspected.cell.row}`}
                 </p>
                 {inspected.geo && (
                   <p className="num mt-0.5 text-xs text-fg-3">
-                    {formatGeo(inspected.geo.lonEast, 'lon')}, {formatGeo(inspected.geo.latNorth, 'lat')}                    <span>
+                    {formatGeo(inspected.geo.lonEast, 'lon')}, {formatGeo(inspected.geo.latNorth, 'lat')}{' '}
+                    <span>
                       {manifest?.georeference.kind === 'verified'
                         ? 'planetocentric, Mars 2000'
                         : 'nominal, not a verified transform'}
@@ -258,14 +257,14 @@ export function TerrainInspectorPanel() {
 
         {terrainError ? (
           <Section>
-            <StatusAlert tone="bad" title="Terrain dataset unavailable">
-              {terrainError.detail}. No elevation or slope is shown, and none is estimated
+            <StatusAlert tone="bad" title="Ground data did not load">
+              {terrainError.detail}
             </StatusAlert>
           </Section>
         ) : manifest && raster ? (
           <>
             <Section
-              title="Dataset overview"
+              title="The mapped area"
               aside={
                 manifest.status === 'illustrative-demo' ? (
                   <KindBadge kind="illustrative" />
@@ -276,45 +275,49 @@ export function TerrainInspectorPanel() {
             >
               <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
                 <Stat
-                  label="Dimensions"
+                  label="Size"
                   value={
                     manifest.grid.groundExtentM
                       ? `${(manifest.grid.groundExtentM.eastWest / 1000).toFixed(2)} × ${(manifest.grid.groundExtentM.northSouth / 1000).toFixed(2)} km`
                       : `${manifest.grid.widthM / 1000} × ${manifest.grid.heightM / 1000} km`
                   }
-                  sub="east-west × north-south"
+                  sub="across × up"
                 />
                 <Stat
-                  label="Spatial resolution"
+                  label="Detail"
                   value={
                     manifest.grid.groundCellSizeM
                       ? `${manifest.grid.groundCellSizeM.eastWest.toFixed(2)} × ${manifest.grid.groundCellSizeM.northSouth.toFixed(2)} m`
                       : `${manifest.grid.cellSizeM} m`
                   }
-                  sub={`${manifest.grid.widthCells} × ${manifest.grid.heightCells} cells${manifest.grid.groundCellSizeM ? `, ${manifest.grid.cellSizeM} m projected` : ''}`}
+                  sub="each square on the map"
                 />
                 <Stat
-                  label={real ? 'Cells with slope' : 'Cells with data'}
+                  label="Usable ground"
                   value={`${((manifest.validCellCount / manifest.totalCellCount) * 100).toFixed(1)}%`}
-                  sub={real ? 'the rest is never routed through' : 'the rest is unknown'}
+                  sub={'walks never cross the rest'}
                 />
                 <Stat
-                  label="Elevation range"
+                  label="Lowest to highest"
                   value={`${Math.round(manifest.elevationRangeM[0]).toLocaleString('en-US')} to ${Math.round(manifest.elevationRangeM[1]).toLocaleString('en-US')} m`}
                 />
               </dl>
             </Section>
             {v?.crossValidation?.checks.some((c) => c.status !== 'PASS') && (
               <Section>
-                <p className="text-xs leading-5 text-warn">
-                  Imagery registration remains uncertain (about 3 m). Routes follow the elevation grid. See scientific
-                  metadata.
-                </p>
+                <StatusAlert tone="warn" title="Photos may sit about 3 m off">
+                  Routes follow the ground data, not the photos.
+                </StatusAlert>
               </Section>
             )}
             <Section className="pb-0">
-              <Details ruled title="Scientific metadata">
-                <p>{manifest.title}</p>                {manifest.status === 'illustrative-demo' && (
+              <Details ruled title="Technical details">
+                <p>{manifest.title}</p>
+                <p>
+                  {manifest.grid.widthCells} × {manifest.grid.heightCells} cells
+                  {manifest.grid.groundCellSizeM ? `, ${manifest.grid.cellSizeM} m projected` : ''}
+                </p>
+                {manifest.status === 'illustrative-demo' && (
                   <p className="mb-3 text-[13px] text-fg-2">
                     This surface is synthetic. It stands in for the Jezero HiRISE terrain model until that product is
                     downloaded and validated. No value here is a Mars measurement
@@ -362,11 +365,11 @@ export function TerrainInspectorPanel() {
               </Details>
             </Section>
             <Section className="pt-0">
-              <Details ruled title="Terrain distributions">
-                <Section className="px-0" title="Slope distribution" aside={<SourceBadge id={manifest.slopeProvenanceId} />}>
+              <Details ruled title="Charts">
+                <Section className="px-0" title="How steep the ground is" aside={<SourceBadge id={manifest.slopeProvenanceId} />}>
                   <TerrainHistogram raster={raster} kind="slope" limitDeg={maxSlope} />
                 </Section>
-                <Section className="px-0" title="Elevation distribution" aside={<SourceBadge id={manifest.elevationProvenanceId} />}>
+                <Section className="px-0" title="How high the ground is" aside={<SourceBadge id={manifest.elevationProvenanceId} />}>
                   <TerrainHistogram raster={raster} kind="elevation" />
                 </Section>
               </Details>

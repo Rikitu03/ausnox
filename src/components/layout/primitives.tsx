@@ -24,6 +24,31 @@ const TONES: Record<Tone, { icon: LucideIcon; color: string; word: string }> = {
   unknown: { icon: CircleHelp, color: 'text-fg-2', word: 'Unknown' },
 }
 
+export interface Point {
+  icon?: LucideIcon
+  /** Colour class for the icon, where it carries a status that the words also give. */
+  tone?: string
+  lead: string
+  text?: ReactNode
+}
+
+/** Facts one at a time: a few bold words, then one short line. Used wherever a paragraph would be. */
+export function Points({ items, className }: { items: Point[]; className?: string }) {
+  return (
+    <ul className={cn('space-y-3', className)}>
+      {items.map(({ icon: Icon, tone, lead, text }) => (
+        <li key={lead} className="flex gap-3 text-[13px] leading-5">
+          {Icon && <Icon className={cn('mt-0.5 size-4 shrink-0', tone ?? 'text-fg-3')} aria-hidden />}
+          <div className="min-w-0">
+            <p className="font-medium text-fg">{lead}</p>
+            {text && <p className="text-fg-2">{text}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** Message with an icon and words, so status never rests on colour alone. */
 export function StatusAlert({
   tone,

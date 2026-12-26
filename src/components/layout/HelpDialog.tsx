@@ -14,9 +14,10 @@ import { Button } from '@/components/ui/button'
 import { Collapsible } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/overlay'
 import { dataMode } from '@/services'
+import { MISSION_DISCLAIMER } from '@ausnox/scientific-engine'
 import { useUiStore } from '@/stores/uiStore'
 import { cn } from '@/utils/cn'
-import { FEASIBILITY } from './primitives'
+import { Details, FEASIBILITY, Points } from './primitives'
 
 const TABS: { id: string; label: string; short: string; icon: LucideIcon }[] = [
   { id: 'start', label: 'Getting started', short: 'Start', icon: Play },
@@ -26,11 +27,11 @@ const TABS: { id: string; label: string; short: string; icon: LucideIcon }[] = [
 ]
 
 const STEPS: { title: string; body: string }[] = [
-  { title: 'Place a habitat', body: 'Click the map, or enter coordinates. The habitat is hypothetical.' },
-  { title: 'Choose a destination', body: 'Pick a science waypoint or place your own, then add stops on the way.' },
-  { title: 'Calculate and compare routes', body: 'Shortest walkable path vs a route that prefers gentler slopes.' },
-  { title: 'Adjust assumptions', body: 'Speed, slope limit, reserve and start time are in Setup, under the route preference.' },
-  { title: 'Run the simulated clock', body: 'Watch the return margin shrink against sunset and the EVA limit.' },
+  { title: 'Place a habitat', body: 'Tap the map. This is where the walk starts and ends.' },
+  { title: 'Choose a destination', body: 'Pick a listed place or tap the map. Add stops if you like.' },
+  { title: 'Press Calculate', body: 'See if you would be back in time.' },
+  { title: 'Change something', body: 'Try another start time, speed or route.' },
+  { title: 'Watch the walk', body: 'Press play and follow the astronaut through the day.' },
 ]
 
 function Heading({ children, sub }: { children: ReactNode; sub?: string }) {
@@ -61,7 +62,7 @@ export function HelpDialog() {
       open={open}
       onOpenChange={setOpen}
       title="Help"
-      description="Plan a Marswalk and read its results"
+      description="Plan a walk and read its result"
       bare
       className="h-[min(620px,calc(100dvh-32px))] max-w-[760px]"
     >
@@ -91,7 +92,7 @@ export function HelpDialog() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           {/* ---------------------------------------------------------- getting started */}
           <Tabs.Content value="start" className="px-5 py-5 outline-none">
-            <Heading sub="Five steps from an empty map to a verdict">Planning a Marswalk</Heading>
+            <Heading sub="Five steps">Planning a Marswalk</Heading>
             <ol className="space-y-1">
               {STEPS.map(({ title, body }, i) => (
                 <li key={title} className="flex gap-3 py-2">
@@ -104,16 +105,16 @@ export function HelpDialog() {
               ))}
             </ol>
             <p className="mt-3 text-[13px] text-fg-2">
-              New here? Press <span className="text-fg">Sample</span> in Plan, on the Setup tab, to load a ready-made mission.
+              New here? Press <span className="text-fg">Sample</span> in Plan, on the Setup tab, for a ready-made walk.
             </p>
             <div className="mt-5 border-t border-line pt-4">
-              <Collapsible title="Keyboard and accessibility" hint="Everything works without a pointer">
+              <Collapsible title="Keyboard" hint="Everything works without a mouse">
                 <dl className="divide-y divide-line">
                   <Term term="Tab">Reaches every control</Term>
-                  <Term term="Arrow keys">Pan the focused map. In 3D, focus the canvas first</Term>
-                  <Term term="+ and −">Zoom the focused map</Term>
-                  <Term term="Escape">Cancels placement and closes dialogs</Term>
-                  <Term term="Enter coordinates">Places points without a pointer</Term>
+                  <Term term="Arrow keys">Move the map</Term>
+                  <Term term="+ and −">Zoom the map</Term>
+                  <Term term="Escape">Cancels or closes</Term>
+                  <Term term="Enter coordinates">Places a spot by typing</Term>
                 </dl>
               </Collapsible>
             </div>
@@ -122,22 +123,22 @@ export function HelpDialog() {
           {/* ---------------------------------------------------------- results */}
           <Tabs.Content value="results" className="space-y-7 px-5 py-5 outline-none">
             <section>
-              <Heading sub="Each leg is searched over measured slope">Routes</Heading>
+              <Heading>Two ways to walk it</Heading>
               <dl className="divide-y divide-line">
-                <Term term="Shortest">The shortest walkable path within the slope limit</Term>
-                <Term term="Lower slope">Accepts a longer walk to stay on gentler ground</Term>
-                <Term term="Return leg">Planned on its own, so it may differ from the way out</Term>
+                <Term term="Shortest walk">The fewest metres</Term>
+                <Term term="Gentler slopes">A longer way on easier ground</Term>
+                <Term term="Way back">May differ from the way out</Term>
               </dl>
             </section>
             <section>
-              <Heading>Return margin</Heading>
-              <p className="rounded-card bg-raised p-3.5 text-[13px] leading-5 text-fg-2">
-                Time left before <span className="text-fg">sunset or the EVA limit</span>, after all walking, science stops and your reserve.
-                Positive means a buffer; negative means you would be late.
-              </p>
+              <Heading sub="What is left after walking, science stops and your reserve">Time to spare</Heading>
+              <dl className="divide-y divide-line">
+                <Term term="Plus">You are back before sunset or your time limit</Term>
+                <Term term="Minus">You would be late</Term>
+              </dl>
             </section>
             <section>
-              <Heading sub="Always conditional on the assumptions you chose">Verdicts</Heading>
+              <Heading sub="Always based on the limits you chose">Results</Heading>
               <ul className="space-y-2.5">
                 {(['feasible', 'infeasible', 'indeterminate'] as const).map((f) => {
                   const { icon: Icon, color, short } = FEASIBILITY[f]
@@ -147,10 +148,10 @@ export function HelpDialog() {
                       <p className="leading-5 text-fg-2">
                         <span className="font-medium text-fg">{short}</span>:{' '}
                         {f === 'feasible'
-                          ? 'every known constraint is met. Not a safety certification'
+                          ? 'the plan fits your limits. That does not make it safe'
                           : f === 'infeasible'
-                            ? 'a known constraint is violated, such as returning after sunset'
-                            : 'an input is missing (route, terrain or daylight). Ausnox never guesses'}
+                            ? 'it breaks one of your limits, such as being back by sunset'
+                            : 'something is missing. Ausnox never guesses'}
                       </p>
                     </li>
                   )
@@ -158,8 +159,7 @@ export function HelpDialog() {
               </ul>
             </section>
             <section>
-              <Heading sub="Two separate labels appear across the app">Scientific labels</Heading>
-              <p className="mb-2 text-[13px] text-fg-2">Classification: what kind of science a value is</p>
+              <Heading sub="Tap one anywhere to see where a value comes from">Labels</Heading>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {(Object.keys(KIND_META) as BadgeKind[]).map((k) => (
                   <li key={k} className="flex items-start gap-2.5 text-[13px] leading-5">
@@ -168,7 +168,7 @@ export function HelpDialog() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 mb-2 text-[13px] text-fg-2">Status: whether this build uses a source</p>
+              <p className="mt-4 mb-2 text-[13px] text-fg-2">In Sources, a dot shows if the data is used here</p>
               <ul className="flex flex-wrap gap-x-5 gap-y-2">
                 {(['integrated', 'unavailable', 'planned'] as const).map((s) => (
                   <li key={s} title={STATUS_META[s].meaning}>
@@ -176,38 +176,47 @@ export function HelpDialog() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-[13px] text-fg-2">Select any badge in the app to see exactly where a value comes from.</p>
             </section>
           </Tabs.Content>
 
           {/* ---------------------------------------------------------- data and science */}
           <Tabs.Content value="data" className="space-y-6 px-5 py-5 outline-none">
             <section>
-              <Heading sub={dataMode === 'real' ? 'Real observations, calculated models' : 'This build runs on demonstration data'}>
+              <Heading sub={dataMode === 'real' ? undefined : 'This version uses invented data'}>
                 Where the numbers come from
               </Heading>
               {dataMode === 'real' ? (
-                <dl className="divide-y divide-line">
-                  <Term term="Terrain">USGS HiRISE DTM of Jezero crater, 2 m grid (MRO). Checksum verified at load</Term>
-                  <Term term="Imagery">NASA Mars Trek: MRO HiRISE and CTX, MGS MOLA</Term>
-                  <Term term="Science targets">Perseverance (Mars 2020) rover positions</Term>
-                  <Term term="Daylight">NASA GISS Mars24 equations</Term>
-                  <Term term="Routing">A* over measured slope, in your browser</Term>
-                </dl>
+                <>
+                  <dl className="divide-y divide-line">
+                    <Term term="Ground">Measured from orbit, every 2 metres</Term>
+                    <Term term="Photos">Taken by NASA spacecraft around Mars</Term>
+                    <Term term="Places">Where the Perseverance rover has been</Term>
+                    <Term term="Daylight">Worked out with NASA’s Mars clock formulas</Term>
+                    <Term term="Routes">Worked out on your own device</Term>
+                  </dl>
+                  <Details title="Technical details">
+                    <p>Terrain: USGS HiRISE DTM of Jezero crater, 2 m grid (MRO). Checksum verified at load.</p>
+                    <p>Imagery: NASA Mars Trek, MRO HiRISE and CTX, MGS MOLA.</p>
+                    <p>Science targets: Perseverance (Mars 2020) rover positions.</p>
+                    <p>Daylight: NASA GISS Mars24 equations.</p>
+                    <p>Routing: A* over measured slope, in your browser.</p>
+                  </Details>
+                </>
               ) : (
-                <p className="rounded-card bg-raised p-3.5 text-[13px] leading-5 text-fg-2">
-                  The terrain is synthetic, routes are demonstration arcs and daylight times are fixed examples. Real builds load NASA and
-                  USGS data with the scientific engine.
-                </p>
+                <dl className="divide-y divide-line">
+                  <Term term="Ground">Invented</Term>
+                  <Term term="Routes">Example lines</Term>
+                  <Term term="Daylight">Fixed example times</Term>
+                </dl>
               )}
             </section>
             {dataMode === 'real' && (
               <div className="flex gap-3 rounded-card bg-bad/8 p-3.5">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
                 <div className="text-[13px] leading-5">
-                  <p className="font-medium">Open finding: X2b</p>
+                  <p className="font-medium">Photos may sit about 3 m off</p>
                   <p className="mt-0.5 text-fg-2">
-                    Terrain and imagery may be offset by up to about 3 m. Routes follow the terrain; over imagery they can look shifted.
+                    Routes follow the ground data, so they can look shifted on a photo.
                   </p>
                 </div>
               </div>
@@ -218,10 +227,10 @@ export function HelpDialog() {
                 Browse data sources
               </Button>
               <Button variant="secondary" onClick={() => openSources('methodology')}>
-                Methodology
+                How it works
               </Button>
               <Button variant="ghost" onClick={() => openSources('limitations')}>
-                Limitations
+                Limits
               </Button>
             </div>
           </Tabs.Content>
@@ -230,29 +239,27 @@ export function HelpDialog() {
           <Tabs.Content value="about" className="space-y-6 px-5 py-5 outline-none">
             <section>
               <Heading sub="Navigating the Red Planet from dawn to dusk">About Ausnox</Heading>
-              <p className="text-[13px] leading-5 text-fg-2">
-                An educational Marswalk planner for Jezero crater. It shows how terrain, daylight and walking time limit a crewed traverse on
-                Mars, using real orbital data wherever it exists.
-              </p>
+              <Points
+                items={[
+                  { lead: 'What it is', text: 'A way to try planning a walk on Mars.' },
+                  { lead: 'Where', text: 'Jezero Crater, where the Perseverance rover landed.' },
+                  { lead: 'What it shows', text: 'How hills, daylight and time limit a walk.' },
+                  { lead: 'For learning only', text: 'Do not use it for navigation or safety decisions.' },
+                  { lead: 'No one is tracked', text: 'Every mission here is made up.' },
+                ]}
+              />
             </section>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              <li className="border-t border-line pt-3">
-                <p className="text-[13px] font-medium">Educational only</p>
-                <p className="mt-1 text-[13px] leading-5 text-fg-2">Not flight-qualified. Not for navigation or safety decisions.</p>
-              </li>
-              <li className="border-t border-line pt-3">
-                <p className="text-[13px] font-medium">Every mission is hypothetical</p>
-                <p className="mt-1 text-[13px] leading-5 text-fg-2">No astronaut, habitat or vehicle is tracked. No telemetry.</p>
-              </li>
-            </ul>
             <section>
               <Heading>Credits</Heading>
               <p className="text-[13px] leading-5 text-fg-2">
-                Made for NASA Space Apps 2026; not endorsed by NASA.{' '}
+                Made for NASA Space Apps 2026. Not endorsed by NASA.
+              </p>
+              <Details title="Data credits and full notice">
+                {dataMode === 'real' && <p>{MISSION_DISCLAIMER}</p>}
                 {dataMode === 'real' &&
                   'Terrain: USGS HiRISE DTM mosaic for Mars 2020 TRN (Fergason et al. 2020, doi:10.5066/P9REJ9JN), NASA/JPL-Caltech/University of Arizona. Imagery via NASA/JPL Mars Trek. Rover positions: NASA/JPL-Caltech (MMGIS). '}
-                Full dataset and software credits are on the Data sources page.
-              </p>
+                Full dataset and software credits are on the Sources page.
+              </Details>
               <Button variant="ghost" size="sm" className="mt-2 -ml-2.5" onClick={() => openSources('references')}>
                 References and credits
               </Button>

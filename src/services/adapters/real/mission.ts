@@ -143,7 +143,7 @@ export function toFrontendAssessment(
         const label = route.route.stops.find((s) => s.id === p.stopId)?.label ?? 'stop'
         if (p.durationS > 0) {
           phases.push({ kind: 'science', label: `Science at ${label}`, startS: p.startOffsetS, endS: p.endOffsetS, fromDistanceM: null, toDistanceM: null })
-          events.push({ atS: p.endOffsetS, kind: 'science-complete', label: `Science complete at ${label}` })
+          events.push({ atS: p.endOffsetS, kind: 'science-complete', label: `Done at ${label}` })
         }
       } else {
         phases.push({
@@ -159,11 +159,11 @@ export function toFrontendAssessment(
     }
   }
   if (windowEndS !== null && phases.length > 0) {
-    events.push({ atS: windowEndS - config.assumptions.reserveMin * 60, kind: 'reserve-starts', label: 'Reserve begins' })
+    events.push({ atS: windowEndS - config.assumptions.reserveMin * 60, kind: 'reserve-starts', label: 'Your reserve begins' })
     events.push({
       atS: windowEndS,
       kind: 'window-ends',
-      label: windowLimitedBy === 'sunset' ? 'Geometric sunset (Mars24)' : 'Maximum EVA duration reached',
+      label: windowLimitedBy === 'sunset' ? 'Sunset' : 'Time limit reached',
     })
   }
   events.sort((a, b) => a.atS - b.atS)
